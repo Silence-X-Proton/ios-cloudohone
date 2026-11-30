@@ -21,8 +21,8 @@ body[data-mode="fit"] #toasts{top:auto;bottom:calc(var(--dockh,60px) + 24px)}
   body[data-mode="fit"] #stage{padding:8px 0}
   body[data-mode="fit"] #topbar{left:12px;transform:none}
   body[data-mode="fit"] #toasts{left:12px;top:52px;bottom:auto;transform:none;align-items:flex-start}
-  body[data-mode="fit"] #dock{left:calc(50% + var(--dw) / 2 + 18px);top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:auto;max-width:none}
-  body[data-mode="fit"] #dock button{justify-content:flex-start}
+  body[data-mode="fit"] #dock{left:calc(50% + var(--dw) / 2 + 24px);top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:6px;width:auto;max-width:none;padding:8px}
+  body[data-mode="fit"] #dock button{justify-content:flex-start;width:100%;padding:9px 14px 9px 12px}
 }
 
 /* ---- iPhone 17 Pro frame ---- */
@@ -69,7 +69,7 @@ body.live #boot{display:none}
 #dock button:hover{background:rgba(255,255,255,.08)}
 #dock button:active{background:rgba(255,255,255,.14)}
 #dock button.on{background:rgba(79,140,255,.22);color:#fff}
-#dock button i{font-style:normal;font-size:14px;line-height:1}
+#dock button i{font-style:normal;font-size:14px;line-height:1;width:18px;text-align:center;flex:0 0 18px}
 body[data-mode="max"] #topbar,body[data-mode="full"] #topbar{opacity:0;pointer-events:none}
 body[data-mode="max"] #dock,body[data-mode="full"] #dock{opacity:0;transform:translate(-50%,24px);pointer-events:none}
 body[data-mode="max"] #topbar.show,body[data-mode="full"] #topbar.show{opacity:1;pointer-events:auto}
@@ -138,11 +138,11 @@ body[data-mode="max"] #dock.show,body[data-mode="full"] #dock.show{opacity:1;tra
   <button onclick="cx.button('lock')" title="Lock (L)"><i>⏻</i>Lock</button>
   <button onclick="cx.apps()" title="Apps (A)"><i>▦</i>Apps</button>
   <button onclick="cx.keys()" title="Keyboard (K)"><i>⌨</i>Keys</button>
-  <button onclick="cx.button('volumeup')" title="Volume up">Vol+</button>
-  <button onclick="cx.button('volumedown')" title="Volume down">Vol−</button>
+  <button onclick="cx.button('volumeup')" title="Volume up">+ Vol+</button>
+  <button onclick="cx.button('volumedown')" title="Volume down">− Vol−</button>
   <button id="btnMode" onclick="cx.cycleMode()" title="Fit / Max / Fullscreen (F)"><i>⛶</i>Fit</button>
-  <button id="btnVid" class="on" onclick="cx.toggleVideo()" title="H.264 HD / MJPEG (M)"><i>HD</i>Auto</button>
-  <button id="btnQ" onclick="cx.cycleQuality()" title="Stream quality: Fast / HD / Ultra (Q)"><i>Q</i>HD</button>
+  <button id="btnVid" class="on" onclick="cx.toggleVideo()" title="H.264 HD / JPEG fallback (M)"><i>⚡</i>H.264</button>
+  <button id="btnQ" onclick="cx.cycleQuality()" title="Stream quality: Fast / HD / Ultra (Q)"><i>★</i>HD</button>
 </nav>
 <div id="badge">Reconnecting…</div>
 <div id="toasts"></div>
@@ -267,7 +267,8 @@ function configureDecoder() {
   if (S.decCfg === key && S.decoder?.state === 'configured') return true;
   const d = ensureDecoder(); if (!d) return false;
   try { if (d.state === 'configured') d.reset(); } catch (_) {}
-  const avcC = new Uint8Array([1, sps[1], sps[2], sps[3], 0xfc, 0xe1, sps.length >> 8, sps.length & 255, ...sps, 1, pps.length >> 8, pps.length & 255, ...pps]);
+  // avcC: configurationVersion 1, profile/compat/level from the SPS, 0xff = reserved(111111) + lengthSizeMinusOne=3 (4-byte NALU lengths), 1 SPS, 1 PPS
+  const avcC = new Uint8Array([1, sps[1], sps[2], sps[3], 0xff, 0xe1, sps.length >> 8, sps.length & 255, ...sps, 1, pps.length >> 8, pps.length & 255, ...pps]);
   try { d.configure({ codec, codedWidth: p.width, codedHeight: p.height, description: avcC.buffer, optimizeForLatency: true, hardwareAcceleration: 'no-preference' }); }
   catch (e) { console.warn('configure failed', e); return false; }
   S.decCfg = key; S.dispW = p.dispW; S.dispH = p.dispH; S.cropL = p.cropL; S.cropT = p.cropT; S.needKey = true;
@@ -356,7 +357,7 @@ function onFrame() {
 function onText(m) {
   switch (m.type) {
     case 'hello':
-      S.devName = m.device || 'iPhone'; S.ios = m.ios || ''; S.island = !!m.island; S.video = m.video || null;
+      S.devName = m.device || 'iPhone'; S.ios = iosLabel(m.ios); S.island = !!m.island; S.video = m.video || null;
       ui.island.hidden = !S.island; ui.dev.textContent = `${S.devName} · iOS ${S.ios}`;
       showBoot('Waiting for video…'); clearTimeout(S.fallbackTimer);
       if (S.vmode === 'h264') S.fallbackTimer = setTimeout(() => { if (S.framesSinceOpen < 2) fallback('no H.264 frames within 8 s'); }, 8000);
@@ -473,13 +474,15 @@ const cx = {
   cycleQuality() {
     const steps = [[0.5, 'Fast', 0.6, 30], [0.75, 'HD', 0.8, 30], [1.0, 'Ultra', 0.9, 24]];
     S.qi = (S.qi + 1) % steps.length; const [s, name, q, f] = steps[S.qi];
-    ui.q.innerHTML = '<i>Q</i>' + name; send({ type: 'vq', scale: s, quality: q, fps: f }); toast(`Stream: ${name} (scale ${s})`);
+    ui.q.innerHTML = '<i>★</i>' + name; send({ type: 'vq', scale: s, quality: q, fps: f }); toast(`Stream: ${name} (scale ${s})`);
   },
 };
-window.cx = cx;
+window.cx = cx; window.S = S;
+// 'iOS-26-5' (runtime id) / '26.5' / 'iOS 26.5' -> '26.5'
+function iosLabel(v) { const m = /(\d+)[._-](\d+)(?:[._-](\d+))?/.exec(String(v || '')); return m ? m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') : String(v || ''); }
 function setVMode(v, manual) {
   S.vmode = v; resetVideoState(); S.framesSinceOpen = 0; clearTimeout(S.fallbackTimer);
-  ui.vmode.innerHTML = '<i>HD</i>' + (v === 'h264' ? 'Auto' : 'MJPEG'); ui.vmode.classList.toggle('on', v === 'h264');
+  ui.vmode.innerHTML = '<i>⚡</i>' + (v === 'h264' ? 'H.264' : 'JPEG'); ui.vmode.classList.toggle('on', v === 'h264');
   ui.vid.textContent = v === 'h264' ? 'H.264' : 'MJPEG';
   if (v === 'h264' && typeof VideoDecoder === 'undefined') { toast('WebCodecs not supported — MJPEG'); v = 'mjpeg'; S.vmode = 'mjpeg'; }
   send({ type: 'mode', value: S.vmode });
