@@ -18,7 +18,20 @@ import json
 import logging
 import sys
 
-from idb.common.types import HIDButtonType, ScreenshotFormat, ScreenshotOptions, TCPAddress
+from idb.common.hid import button_press_to_events, key_press_to_events
+from idb.common.types import (
+    HIDButton,
+    HIDButtonType,
+    HIDDelay,
+    HIDDirection,
+    HIDEvent,
+    HIDPress,
+    HIDTouch,
+    Point,
+    ScreenshotFormat,
+    ScreenshotOptions,
+    TCPAddress,
+)
 from idb.grpc.client import Client
 
 
@@ -59,6 +72,26 @@ def main() -> None:
                                 (int(req["x2"]), int(req["y2"])),
                                 req.get("duration"),
                             )
+                    elif op == "touch":
+                        # raw finger: {"op":"touch","phase":"down|move|up","x":0..1->points,"y":...}
+                        # The gRPC HIDDirection enum has no MOVE — the companion renders a drag
+                        # as interpolated touch-DOWNs (see SimulatorHIDEventRenderingTests), so
+                        # moves are sent as repeated DOWNs at the new point; UP lifts the finger.
+                        phase = req["phase"]
+                        pt = Point(x=float(req["x"]), y=float(req["y"]))
+                        if phase == "down":
+                            ev: list[HIDEvent] = [HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN)]
+                        elif phase == "move":
+                            ev = [
+                                HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN),
+                                HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN),
+                            ]
+                        elif phase == "up":
+                            ev = [HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.UP)]
+                        else:
+                            raise ValueError(f"bad phase {phase!r}")
+                        async with hid_lock:
+                            await client.send_events(ev)
                     elif op == "text":
                         async with hid_lock:
                             await client.text(str(req.get("value", "")))
@@ -66,8 +99,19 @@ def main() -> None:
                         async with hid_lock:
                             await client.key(int(req["keycode"]))
                     elif op == "button":
-                        async with hid_lock:
-                            await client.button(HIDButtonType[str(req["name"]).upper()])
+                        name = str(req["name"]).upper()
+                        presses = int(req.get("presses") or 1)
+                        if name == "HOME" and presses == 2:
+                            # app switcher (Android "recents/tabs"): double-press home
+                            evs: list[HIDEvent] = []
+                            for _ in range(presses):
+                                evs.extend(button_press_to_events(HIDButtonType.HOME))
+                            async with hid_lock:
+                                await client.send_events(evs)
+                        else:
+                            async with hid_lock:
+                                for _ in range(max(1, presses)):
+                                    await client.button(HIDButtonType[name])
                     elif op == "screenshot":
                         fmt = ScreenshotFormat.JPEG if req.get("format", "jpeg") == "jpeg" else ScreenshotFormat.PNG
                         opts = ScreenshotOptions(
