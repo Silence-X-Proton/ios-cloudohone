@@ -2,218 +2,499 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#000000">
-<title>iPhone · iOS Cloud Phone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0c0f">
+<title>CLOUDX2 iOS · iPhone 17 Pro</title>
 <style>
-  :root { --bg:#0a0a0c; --glass:rgba(28,28,30,.72); --line:rgba(255,255,255,.12); --txt:#f5f5f7; --dim:#8e8e93; --blue:#0a84ff; --green:#30d158; --red:#ff453a; --rad:clamp(30px,10vw,58px); }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Inter,sans-serif; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
-  body { min-height:100dvh; display:flex; flex-direction:column; background:radial-gradient(120% 70% at 50% -10%,#1c1c1e 0%,#0a0a0c 60%); }
-  .bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:calc(env(safe-area-inset-top) + 10px) 14px 8px; background:linear-gradient(to bottom,rgba(10,10,12,.92),rgba(10,10,12,.6) 70%,transparent); }
-  .pill { display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:var(--glass); border:1px solid var(--line); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); font-size:13px; font-weight:600; letter-spacing:.2px; white-space:nowrap; }
-  .dot { width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 10px currentColor; transition:background .3s; }
-  .dot.ok { background:var(--green); } .dot.mid { background:#ff9f0a; }
-  .meta { font-size:11px; color:var(--dim); font-variant-numeric:tabular-nums; text-align:right; line-height:1.3; white-space:nowrap; }
-  #stage { flex:1; display:flex; align-items:center; justify-content:center; padding:6px 10px; min-height:0; }
-  .iphone { position:relative; aspect-ratio:402/874; height:min(100%,calc(94vw * 874 / 402)); max-height:100%; border:clamp(5px,1.5vw,11px) solid #2c2c2e; border-radius:var(--rad); background:#000; box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 0 1.5px #48484a,inset 0 0 0 1.5px #000; overflow:hidden; }
-  .iphone::before { content:""; position:absolute; left:-3px; top:18%; width:3px; height:9%; background:#3a3a3c; border-radius:2px 0 0 2px; box-shadow:0 130% 0 #3a3a3c,0 240% 0 #3a3a3c; }
-  .iphone::after { content:""; position:absolute; right:-3px; top:22%; width:3px; height:14%; background:#3a3a3c; border-radius:0 2px 2px 0; }
-  .screen { position:absolute; inset:0; background:#000; }
-  canvas { width:100%; height:100%; display:block; touch-action:none; object-fit:contain; cursor:pointer; }
-  .island { position:absolute; top:2.3%; left:50%; transform:translateX(-50%); width:29%; aspect-ratio:3.6/1; background:#000; border-radius:999px; pointer-events:none; box-shadow:0 0 0 .5px rgba(255,255,255,.06); }
-  .hint { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:24px; font-size:14px; color:var(--dim); background:radial-gradient(60% 40% at 50% 45%,#151517,#000); transition:opacity .4s; }
-  .hint.hide { opacity:0; pointer-events:none; }
-  .hint b { color:var(--txt); font-size:17px; font-weight:600; }
-  .spin { width:28px; height:28px; border-radius:50%; border:2.5px solid rgba(255,255,255,.15); border-top-color:var(--blue); animation:spin .9s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  .dock { position:sticky; bottom:0; z-index:5; display:flex; justify-content:center; gap:clamp(6px,1.8vw,12px); padding:10px 10px calc(env(safe-area-inset-bottom) + 12px); background:linear-gradient(to top,rgba(10,10,12,.95),rgba(10,10,12,.6) 60%,transparent); }
-  .btn { width:clamp(46px,12vw,56px); height:clamp(46px,12vw,56px); border-radius:50%; border:1px solid var(--line); background:var(--glass); color:var(--txt); display:flex; align-items:center; justify-content:center; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); cursor:pointer; transition:transform .08s,background .2s; padding:0; }
-  .btn:active { transform:scale(.9); background:rgba(255,255,255,.18); }
-  .btn svg { width:46%; height:46%; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
-  .btn.primary { background:rgba(10,132,255,.22); border-color:rgba(10,132,255,.45); }
-  .sheet { position:fixed; left:50%; bottom:0; transform:translate(-50%,110%); width:min(560px,100%); z-index:6; background:rgba(22,22,24,.94); border:1px solid var(--line); border-bottom:none; border-radius:22px 22px 0 0; padding:14px 14px calc(env(safe-area-inset-bottom) + 14px); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); transition:transform .28s cubic-bezier(.2,.8,.2,1); max-height:70dvh; overflow:auto; }
-  .sheet.show { transform:translate(-50%,0); }
-  .sheet h3 { margin:0 0 10px; font-size:13px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.8px; display:flex; justify-content:space-between; align-items:center; }
-  .sheet h3 button { background:none; border:none; color:var(--blue); font:inherit; font-size:13px; cursor:pointer; text-transform:none; letter-spacing:0; }
-  .row { display:flex; gap:8px; }
-  input[type=text],input[type=url] { flex:1; min-width:0; font:inherit; font-size:16px; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--txt); outline:none; }
-  input:focus { border-color:rgba(10,132,255,.6); background:rgba(255,255,255,.09); }
-  .kb { width:52px; height:48px; flex:none; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--txt); font-size:18px; cursor:pointer; }
-  .kb.send { width:auto; padding:0 16px; background:var(--blue); border-color:transparent; font-size:15px; font-weight:600; }
-  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px 6px; }
-  .app { display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:none; color:var(--txt); cursor:pointer; padding:4px; font:inherit; }
-  .app i { width:clamp(52px,15vw,62px); height:clamp(52px,15vw,62px); border-radius:24%; display:flex; align-items:center; justify-content:center; font-size:clamp(26px,7vw,30px); font-style:normal; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.08); box-shadow:0 6px 18px rgba(0,0,0,.35); }
-  .app span { font-size:11px; color:var(--dim); }
-  .app:active i { transform:scale(.92); }
-  #toast { position:fixed; top:calc(env(safe-area-inset-top) + 62px); left:50%; transform:translate(-50%,-16px); z-index:9; padding:9px 14px; border-radius:999px; background:rgba(44,44,46,.95); border:1px solid var(--line); font-size:13px; opacity:0; pointer-events:none; transition:all .25s; max-width:90vw; text-align:center; }
-  #toast.show { opacity:1; transform:translate(-50%,0); }
-  #login { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.78); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
-  #login.hide { display:none; }
-  .card { width:min(380px,100%); padding:24px 20px; border-radius:24px; background:rgba(28,28,30,.9); border:1px solid var(--line); text-align:center; }
-  .card h2 { margin:0 0 6px; font-size:22px; font-weight:700; } .card p { margin:0 0 16px; color:var(--dim); font-size:14px; }
-  .card input { width:100%; margin-bottom:12px; }
-  .card .go { width:100%; padding:13px; border-radius:14px; border:none; background:var(--blue); color:#fff; font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
-  @media (min-width:900px) { .iphone { height:min(100%, calc(94vw * 874 / 402), 84dvh); } }
+:root{--dw:300px;--dh:650px;--r:46px;--bz:8px;--bg:#0b0c0f;--fg:#e8eaed;--muted:#8d939c;--acc:#4f8cff;--glass:rgba(20,22,27,.74);--line:rgba(255,255,255,.09);--danger:#ff5c5c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(1100px 700px at 50% -15%,#1a2030 0%,#0b0c0f 60%)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+body[data-mode="fit"] #stage{padding:48px 0 calc(var(--dockh,60px) + 20px)}
+body[data-mode="fit"] #badge{display:none!important}
+body[data-mode="fit"] #toasts{top:auto;bottom:calc(var(--dockh,60px) + 24px)}
+/* wide screens: status pill in the corner, controls in a column beside the phone, phone gets the full height */
+@media (min-width:760px){
+  body[data-mode="fit"] #stage{padding:8px 0}
+  body[data-mode="fit"] #topbar{left:12px;transform:none}
+  body[data-mode="fit"] #toasts{left:12px;top:52px;bottom:auto;transform:none;align-items:flex-start}
+  body[data-mode="fit"] #dock{left:calc(50% + var(--dw) / 2 + 18px);top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:auto;max-width:none}
+  body[data-mode="fit"] #dock button{justify-content:flex-start}
+}
+
+/* ---- iPhone 17 Pro frame ---- */
+.iphone{position:relative;width:var(--dw);height:var(--dh);border-radius:var(--r);
+  background:linear-gradient(160deg,#b4b8c1 0%,#6a6e77 16%,#3a3d44 46%,#5c6069 78%,#a4a8b1 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.16),0 0 0 1.5px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(0,0,0,.8),0 30px 80px rgba(0,0,0,.75),0 0 70px rgba(79,140,255,.10);
+  transition:width .25s ease,height .25s ease,border-radius .25s ease}
+.iphone::before{content:"";position:absolute;inset:calc(var(--bz) * .8);border-radius:calc(var(--r) * .84);background:#000;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08),inset 0 0 18px rgba(0,0,0,.95);transition:border-radius .25s ease}
+.screen{position:absolute;inset:var(--bz);border-radius:calc(var(--r) * .78);overflow:hidden;background:#000;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;
+  background:linear-gradient(118deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,rgba(255,255,255,0) 45%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;background:#000}
+.island{position:absolute;left:50%;top:2.3%;width:31%;height:3.7%;transform:translateX(-50%);background:#000;border-radius:999px;z-index:2;pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.55)}
+.island i{position:absolute;right:9%;top:50%;width:22%;aspect-ratio:1;transform:translateY(-50%);border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#2d3a66 0%,#0a1020 55%,#000 100%);box-shadow:inset 0 0 0 1px rgba(80,120,255,.28)}
+.side{position:absolute;width:calc(var(--dw) * .012);border-radius:2px;background:linear-gradient(90deg,#a4a8b1,#4a4e55 55%,#7c8089);box-shadow:0 0 0 .5px rgba(0,0,0,.85)}
+.side.left{left:calc(var(--dw) * -.012)}.side.right{right:calc(var(--dw) * -.012)}
+.side.action{top:15%;height:3.2%}.side.volup{top:21.5%;height:6.2%}.side.voldown{top:29%;height:6.2%}
+.side.power{top:25%;height:10%}.side.camera{top:44%;height:5%}
+body[data-mode="max"] .iphone,body[data-mode="full"] .iphone{background:none;box-shadow:none;border-radius:0;transition:none}
+body[data-mode="max"] .iphone::before,body[data-mode="full"] .iphone::before{display:none}
+body[data-mode="max"] .screen,body[data-mode="full"] .screen{inset:0;border-radius:0}
+body[data-mode="max"] .side,body[data-mode="full"] .side{display:none}
+
+/* ---- boot overlay inside the screen ---- */
+#boot{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#e8eaed;text-align:center;padding:24px}
+#boot .mark{font-weight:800;letter-spacing:.18em;font-size:clamp(14px,4cqw,22px)}
+#boot .mark b{color:var(--acc)}
+#boot .spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--acc);animation:spin 1s linear infinite}
+#boot small{color:var(--muted);font-size:12px;line-height:1.5}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.live #boot{display:none}
+
+/* ---- top status + dock ---- */
+#topbar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;padding:6px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);font-size:12px;color:var(--muted);z-index:5;white-space:nowrap;transition:opacity .25s;max-width:calc(100vw - 16px)}
+#topbar b{color:var(--fg);font-weight:600}
+#topbar > * + *::before{content:"·";margin:0 7px;color:var(--muted);font-weight:400}
+#topbar .ok{color:#4cd47a}#topbar .warn{color:#ffb84d}
+@media (max-width:560px){#topbar{font-size:11px;padding:5px 10px}#stFps{display:none}#topbar > * + *::before{margin:0 5px}#stVid{max-width:112px;overflow:hidden;text-overflow:ellipsis}}
+#dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;border-radius:18px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);z-index:5;width:max-content;max-width:calc(100vw - 16px);transition:opacity .25s,transform .25s}
+#dock button{padding:8px 11px;border-radius:12px;font-size:12px;font-weight:600;color:#cfd3d9;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:36px}
+#dock button:hover{background:rgba(255,255,255,.08)}
+#dock button:active{background:rgba(255,255,255,.14)}
+#dock button.on{background:rgba(79,140,255,.22);color:#fff}
+#dock button i{font-style:normal;font-size:14px;line-height:1}
+body[data-mode="max"] #topbar,body[data-mode="full"] #topbar{opacity:0;pointer-events:none}
+body[data-mode="max"] #dock,body[data-mode="full"] #dock{opacity:0;transform:translate(-50%,24px);pointer-events:none}
+body[data-mode="max"] #topbar.show,body[data-mode="full"] #topbar.show{opacity:1;pointer-events:auto}
+body[data-mode="max"] #dock.show,body[data-mode="full"] #dock.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+
+/* ---- reconnect badge / offline card ---- */
+#badge{position:fixed;top:56px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(255,152,0,.14);border:1px solid rgba(255,152,0,.4);color:#ffb84d;font-size:12px;font-weight:600;z-index:6;display:none}
+#badge.show{display:block}
+#offline{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,9,12,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:7;padding:20px}
+#offline.show{display:grid}
+.card{width:min(420px,100%);background:#141518;border:1px solid var(--line);border-radius:22px;padding:26px 24px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.card h2{margin:0 0 8px;font-size:20px}
+.card p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.55}
+.card button{padding:11px 20px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700}
+.card button.ghost{background:rgba(255,255,255,.08);margin-left:8px}
+
+/* ---- sheets ---- */
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(460px,100vw);max-height:70vh;overflow:auto;background:#141518;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;z-index:6;padding:14px 16px calc(16px + env(safe-area-inset-bottom));transition:transform .25s ease;box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+.sheet.open{transform:translate(-50%,0)}
+.sheet h3{margin:4px 0 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3 button{color:var(--muted);font-size:22px;line-height:1;padding:0 4px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0e0f12;color:#fff;outline:none}
+.row input:focus{border-color:var(--acc)}
+.row button,.keys button{padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:600;white-space:nowrap}
+.row button:active,.keys button:active{background:rgba(255,255,255,.16)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.keys button{padding:12px 6px}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+.apps button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;font-size:11px;color:#cfd3d9}
+.apps button:hover{background:rgba(255,255,255,.06)}
+.apps button i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:22px;color:#fff;background:linear-gradient(145deg,#3a7bff,#1f4fd8)}
+.apps button:nth-child(2n) i{background:linear-gradient(145deg,#8a8f99,#4b5058)}
+.apps button:nth-child(3n) i{background:linear-gradient(145deg,#ff7a59,#d63d3d)}
+.apps button:nth-child(4n) i{background:linear-gradient(145deg,#35c27a,#148a4c)}
+.apps button:nth-child(5n) i{background:linear-gradient(145deg,#c084fc,#7c3aed)}
+#toasts{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:100%}
+.toast{padding:8px 14px;border-radius:999px;background:rgba(30,32,38,.92);border:1px solid var(--line);font-size:12px;color:#e8eaed;animation:fade 2.8s forwards}
+@keyframes fade{0%{opacity:0;transform:translateY(-6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 </style>
 </head>
-<body>
-<header class="bar">
-  <div class="pill"><span class="dot" id="dot"></span><span id="status">Connecting…</span></div>
-  <div class="meta" id="meta">— fps<br>— ms</div>
-</header>
-
-<main id="stage">
+<body data-mode="fit">
+<div id="stage">
   <div class="iphone" id="phone">
-    <div class="screen">
-      <canvas id="cv" width="402" height="874"></canvas>
-      <div class="island"></div>
-      <div class="hint" id="hint"><div class="spin" id="spin"></div><b id="hintTitle">Connecting to iPhone</b><span id="hintText">Starting the iOS 26 live stream…</span></div>
+    <span class="side left action" title="Action button"></span>
+    <span class="side left volup" title="Volume up" onclick="cx.button('volumeup')"></span>
+    <span class="side left voldown" title="Volume down" onclick="cx.button('volumedown')"></span>
+    <span class="side right power" title="Side button" onclick="cx.button('lock')"></span>
+    <span class="side right camera" title="Camera Control" onclick="cx.button('side')"></span>
+    <div class="screen" id="screen">
+      <canvas id="cv" width="1206" height="2622"></canvas>
+      <div class="island" id="island" hidden><i></i></div>
+      <div id="boot"><div class="spin"></div><div class="mark">CLOUD<b>X2</b> iOS</div><small id="bootText">Connecting…</small></div>
     </div>
-  </div>
-</main>
-
-<nav class="dock">
-  <button class="btn primary" id="bHome" title="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg></button>
-  <button class="btn" id="bLock" title="Lock / Side button"><svg viewBox="0 0 24 24"><rect x="6" y="10.5" width="12" height="9.5" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></button>
-  <button class="btn" id="bVolDn" title="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 12h4"/></svg></button>
-  <button class="btn" id="bVolUp" title="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 9.5v5M13.5 12h5"/></svg></button>
-  <button class="btn" id="bKbd" title="Keyboard"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M6.5 10h.01M9.5 10h.01M12.5 10h.01M15.5 10h.01M18 10h.01M7 14h10"/></svg></button>
-  <button class="btn" id="bApps" title="Apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button>
-</nav>
-
-<section class="sheet" id="kbd">
-  <h3>Keyboard <button data-close>Done</button></h3>
-  <div class="row">
-    <button class="kb" id="kBack" title="Backspace">⌫</button>
-    <input type="text" id="txt" placeholder="Type and press Send — goes to the iPhone" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button class="kb" id="kEnter" title="Return">⏎</button>
-    <button class="kb send" id="kSend">Send</button>
-  </div>
-</section>
-
-<section class="sheet" id="apps">
-  <h3>Apps on the iPhone <button data-close>Close</button></h3>
-  <div class="grid" id="grid"></div>
-  <h3 style="margin-top:14px">Open website in Safari</h3>
-  <div class="row"><input type="url" id="url" placeholder="https://example.com" inputmode="url"><button class="kb send" id="goUrl">Go</button></div>
-</section>
-
-<div id="toast"></div>
-
-<div id="login">
-  <div class="card">
-    <h2>iPhone · iOS Cloud</h2>
-    <p>Enter the access key from your deployer to start the live iPhone.</p>
-    <input type="text" id="keyIn" placeholder="Access key" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button class="go" id="keyGo">Connect</button>
   </div>
 </div>
 
+<header id="topbar">
+  <b id="stDev">iPhone</b>
+  <span id="stNet" class="warn">offline</span>
+  <span id="stVid">—</span>
+  <span id="stFps">0 fps</span>
+</header>
+<nav id="dock">
+  <button onclick="cx.button('home')" title="Home (H)"><i>⌂</i>Home</button>
+  <button onclick="cx.button('lock')" title="Lock (L)"><i>⏻</i>Lock</button>
+  <button onclick="cx.apps()" title="Apps (A)"><i>▦</i>Apps</button>
+  <button onclick="cx.keys()" title="Keyboard (K)"><i>⌨</i>Keys</button>
+  <button onclick="cx.button('volumeup')" title="Volume up">Vol+</button>
+  <button onclick="cx.button('volumedown')" title="Volume down">Vol−</button>
+  <button id="btnMode" onclick="cx.cycleMode()" title="Fit / Max / Fullscreen (F)"><i>⛶</i>Fit</button>
+  <button id="btnVid" class="on" onclick="cx.toggleVideo()" title="H.264 HD / MJPEG (M)"><i>HD</i>Auto</button>
+  <button id="btnQ" onclick="cx.cycleQuality()" title="Stream quality: Fast / HD / Ultra (Q)"><i>Q</i>HD</button>
+</nav>
+<div id="badge">Reconnecting…</div>
+<div id="toasts"></div>
+
+<div id="offline"><div class="card">
+  <h2 id="offTitle">Phone offline</h2>
+  <p id="offText">Server se connection nahi ho paya. Agar runner restart hua hai to naya live URL deployer se kholo.</p>
+  <button onclick="cx.retry()">Retry</button><button class="ghost" onclick="location.reload()">Reload</button>
+</div></div>
+
+<section class="sheet" id="sheetKeys">
+  <h3>Keyboard <button onclick="cx.closeSheets()">×</button></h3>
+  <div class="row"><input id="txt" placeholder="Type text…" autocomplete="off" autocapitalize="off" spellcheck="false"><button onclick="cx.sendText()">Send</button></div>
+  <div class="keys">
+    <button onclick="cx.key('backspace')">⌫</button><button onclick="cx.key('enter')">⏎</button><button onclick="cx.key('space')">Space</button><button onclick="cx.key('escape')">Esc</button>
+    <button onclick="cx.key('up')">↑</button><button onclick="cx.key('down')">↓</button><button onclick="cx.key('left')">←</button><button onclick="cx.key('right')">→</button>
+  </div>
+</section>
+
+<section class="sheet" id="sheetApps">
+  <h3>Apps <button onclick="cx.closeSheets()">×</button></h3>
+  <div class="row"><input id="url" placeholder="Open URL in Safari…" autocomplete="off" spellcheck="false"><button onclick="cx.openUrl()">Go</button></div>
+  <div class="apps" id="appsGrid"></div>
+</section>
+
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false });
-  const dot = $('dot'), status = $('status'), meta = $('meta'), hint = $('hint'), spin = $('spin');
-  const APPS = [['🧭','safari'],['⚙️','settings'],['📷','camera'],['🖼️','photos'],['💬','messages'],['✉️','mail'],['📅','calendar'],['🗺️','maps'],['🎵','music'],['🧮','calculator'],['🗺️','appstore'],['⏰','clock'],['📝','notes'],['✅','reminders'],['🌤️','weather'],['📰','news'],['❤️','health'],['📁','files'],['📞','phone'],['👤','contacts'],['💳','wallet'],['📚','books'],['🎧','podcasts'],['📺','tv'],['📈','stocks'],['🏠','home'],['🎙️','memos'],['🌐','translate'],['✏️','freeform'],['🗒️','journal'],['🎥','facetime'],['🧪','settings']];
-  const NAMES = { safari:'Safari', settings:'Settings', camera:'Camera', photos:'Photos', messages:'Messages', mail:'Mail', calendar:'Calendar', maps:'Maps', music:'Music', calculator:'Calculator', appstore:'App Store', clock:'Clock', notes:'Notes', reminders:'Reminders', weather:'Weather', news:'News', health:'Health', files:'Files', phone:'Phone', contacts:'Contacts', wallet:'Wallet', books:'Books', podcasts:'Podcasts', tv:'TV', stocks:'Stocks', home:'Home', memos:'Voice Memos', translate:'Translate', freeform:'Freeform', journal:'Journal', facetime:'FaceTime' };
-  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-  let key = hash.get('key') || new URLSearchParams(location.search).get('key') || localStorage.getItem('cloudx2_ios_key') || '';
-  let ws = null, connected = false, retry = 0, retryTimer = null, closedByUser = false;
-  let frames = 0, fps = 0, rtt = 0, shotKB = 0, decoding = false, pending = null, st = null, lastFrameAt = 0;
+'use strict';
+const $ = s => document.querySelector(s);
+const KEY = (() => { const h = new URLSearchParams(location.hash.replace(/^#/, '')); return h.get('key') || new URLSearchParams(location.search).get('key') || localStorage.getItem('cx_key') || ''; })();
+if (KEY) localStorage.setItem('cx_key', KEY);
+const screenEl = $('#screen'), cv = $('#cv'), ctx = cv.getContext('2d', { alpha: false, desynchronized: true });
+const ui = { boot: $('#boot'), bootText: $('#bootText'), badge: $('#badge'), offline: $('#offline'), offTitle: $('#offTitle'), offText: $('#offText'), topbar: $('#topbar'), dock: $('#dock'), dev: $('#stDev'), net: $('#stNet'), vid: $('#stVid'), fps: $('#stFps'), mode: $('#btnMode'), vmode: $('#btnVid'), q: $('#btnQ'),island: $('#island'), sheets: { keys: $('#sheetKeys'), apps: $('#sheetApps') } };
+const S = { ws: null, mode: 'fit', vmode: 'h264', qi: 1, PW: 402, PH: 874, ar: 402 / 874, retries: 0, lastFrameAt: 0, frames: 0, fps: 0, fpsAt: performance.now(), rtt: null, lastPongAt: 0, openedAt: 0, downAt: null, devName: 'iPhone', ios: '', island: false, video: null, framesSinceOpen: 0, pktMs: 0, lastTs: 0, needKey: true, decoder: null, decCfg: '', sps: null, pps: null, dispW: 0, dispH: 0, cropL: 0, cropT: 0, h264Bytes: 0, fallbackTimer: 0, reconnectTimer: 0, dropTimer: 0, reqAt: 0, toastUntil: 0 };
+const ab = { pending: new Uint8Array(0), synced: false };
+const au = { nals: [], vcl: false, key: false };
+const APPS = [['safari', 'Safari', '🧭'], ['messages', 'Messages', '💬'], ['phone', 'Phone', '📞'], ['camera', 'Camera', '📷'], ['photos', 'Photos', '🖼️'], ['settings', 'Settings', '⚙️'], ['mail', 'Mail', '✉️'], ['maps', 'Maps', '🗺️'], ['music', 'Music', '🎵'], ['calendar', 'Calendar', '📅'], ['clock', 'Clock', '🕐'], ['notes', 'Notes', '📝'], ['reminders', 'Reminders', '☑️'], ['weather', 'Weather', '🌤️'], ['news', 'News', '📰'], ['health', 'Health', '❤️'], ['files', 'Files', '📁'], ['wallet', 'Wallet', '💳'], ['appstore', 'App Store', '🛍️'], ['books', 'Books', '📚'], ['podcasts', 'Podcasts', '🎙️'], ['tv', 'TV', '📺'], ['stocks', 'Stocks', '📈'], ['home', 'Home', '🏠'], ['calculator', 'Calc', '🧮'], ['facetime', 'FaceTime', '🎥'], ['contacts', 'Contacts', '👤'], ['memos', 'Voice Memos', '🎙'], ['translate', 'Translate', '🈯'], ['freeform', 'Freeform', '🖍️'], ['journal', 'Journal', '📔']];
+const send = o => { const w = S.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
+const nid = () => Math.random().toString(36).slice(2, 8);
+const toast = t => {
+  if (S.mode === 'fit') { ui.net.textContent = t.slice(0, 34); ui.net.className = 'warn'; S.toastUntil = performance.now() + 2600; return; }
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 2900);
+};
+const showBoot = t => { if (ui.bootText.textContent !== t) ui.bootText.textContent = t; };
 
-  const toast = (m, ms = 1800) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); };
-  const setState = (cls, text, title, body) => { dot.className = 'dot ' + cls; status.textContent = text; if (title !== undefined) { $('hintTitle').textContent = title; $('hintText').textContent = body || ''; spin.style.display = cls === 'ok' ? 'none' : ''; hint.classList.toggle('hide', cls === 'ok' && frames > 0); } };
+// ---------- layout: Fit (frame) / Max (screen only) / Full (fullscreen) ----------
+function layout() {
+  const vw = innerWidth, vh = innerHeight, ar = S.ar, B = 0.022;
+  const devAr = 1 / ((1 - 2 * B) / ar + 2 * B);
+  let dw, dh, r;
+  if (S.mode === 'fit') {
+    const dockH = ui.dock.offsetHeight || 60, wide = vw >= 760;
+    document.documentElement.style.setProperty('--dockh', dockH + 'px');
+    const availH = Math.max(220, wide ? vh - 16 : vh - 48 - dockH - 20);
+    dh = Math.min(availH, (vw - 12) / devAr); dw = dh * devAr; r = dw * 0.155;
+  } else { dw = Math.min(vw, vh * ar); dh = dw / ar; r = 0; }
+  const st = document.documentElement.style;
+  st.setProperty('--dw', dw.toFixed(2) + 'px'); st.setProperty('--dh', dh.toFixed(2) + 'px'); st.setProperty('--r', r.toFixed(2) + 'px'); st.setProperty('--bz', (dw * B).toFixed(2) + 'px');
+}
+function setAR(ar) { if (Math.abs(ar - S.ar) < 1e-4) return; S.ar = ar; layout(); }
+function setMode(m, quiet) {
+  S.mode = m; document.body.dataset.mode = m; ui.mode.innerHTML = '<i>⛶</i>' + (m === 'fit' ? 'Fit' : m === 'max' ? 'Max' : 'Full');
+  if (m === 'full' && !quiet) document.documentElement.requestFullscreen?.().catch(() => {});
+  layout(); pokeUI();
+}
+function cycleMode() { setMode(S.mode === 'fit' ? 'max' : S.mode === 'max' ? 'full' : 'fit'); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.mode === 'full') setMode('max', true); });
+addEventListener('resize', layout); addEventListener('orientationchange', layout);
+let dockTimer = 0;
+function pokeUI() {
+  if (S.mode === 'fit') return;
+  ui.dock.classList.add('show'); ui.topbar.classList.add('show'); clearTimeout(dockTimer);
+  dockTimer = setTimeout(() => { ui.dock.classList.remove('show'); ui.topbar.classList.remove('show'); }, 3200);
+}
+addEventListener('pointermove', e => { if (S.mode !== 'fit' && !e.target.closest?.('#dock,#topbar')) pokeUI(); }, { passive: true });
+addEventListener('pointerdown', e => { if (S.mode !== 'fit' && !e.target.closest?.('#dock,#topbar,.sheet')) pokeUI(); }, { passive: true });
+ui.dock.addEventListener('pointerenter', () => clearTimeout(dockTimer));
+ui.dock.addEventListener('pointerleave', () => { if (S.mode !== 'fit') pokeUI(); });
 
-  function send(m) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; } toast('Not connected'); return false; }
-
-  // ---- stream ----
-  async function draw(buf) {
-    if (decoding) { pending = buf; return; }
-    decoding = true;
-    try {
-      const bmp = await createImageBitmap(new Blob([buf], { type: 'image/jpeg' }));
-      if (cv.width !== bmp.width || cv.height !== bmp.height) { cv.width = bmp.width; cv.height = bmp.height; $('phone').style.aspectRatio = bmp.width + ' / ' + bmp.height; }
-      ctx.drawImage(bmp, 0, 0); bmp.close(); frames++; lastFrameAt = Date.now();
-      if (frames === 1) hint.classList.add('hide');
-    } catch (e) { console.warn('decode', e); }
-    decoding = false;
-    if (pending) { const p = pending; pending = null; draw(p); }
+// ---------- H.264 (Annex-B -> AVCC -> WebCodecs) ----------
+function parseSPS(nal) {
+  try {
+    const src = nal.subarray(1), out = new Uint8Array(src.length); let n = 0;
+    for (let i = 0; i < src.length; i++) { if (i + 2 < src.length && src[i] === 0 && src[i + 1] === 0 && src[i + 2] === 3) { out[n++] = 0; out[n++] = 0; i += 2; } else out[n++] = src[i]; }
+    let pos = 0;
+    const u = k => { let v = 0; while (k-- > 0) { if (pos >= n * 8) throw 0; v = (v << 1) | ((out[pos >> 3] >> (7 - (pos & 7))) & 1); pos++; } return v >>> 0; };
+    const ue = () => { let z = 0; while (u(1) === 0) { if (++z > 31) throw 0; } return z ? ((1 << z) - 1 + u(z)) >>> 0 : 0; };
+    const se = () => { const k = ue(); return k & 1 ? (k + 1) >> 1 : -(k >> 1); };
+    const skipScaling = size => { let last = 8, next = 8; for (let j = 0; j < size; j++) { next = (last + se() + 256) % 256; if (next !== 0) last = next; } };
+    const profile = u(8), compat = u(8), level = u(8); ue();
+    let chroma = 1;
+    if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].includes(profile)) {
+      chroma = ue(); if (chroma === 3) u(1); ue(); ue(); u(1);
+      if (u(1)) { const cnt = chroma !== 3 ? 8 : 12; for (let i = 0; i < cnt; i++) if (u(1)) skipScaling(i < 6 ? 16 : 64); }
+    }
+    ue(); const poc = ue();
+    if (poc === 0) ue(); else if (poc === 1) { u(1); se(); se(); const c = ue(); for (let i = 0; i < c; i++) se(); }
+    ue(); u(1);
+    const pw = ue() + 1, ph = ue() + 1, mbsOnly = u(1); if (!mbsOnly) u(1); u(1);
+    let cl = 0, cr = 0, ct = 0, cb = 0;
+    if (u(1)) { cl = ue(); cr = ue(); ct = ue(); cb = ue(); }
+    const width = pw * 16, height = (2 - mbsOnly) * ph * 16;
+    const cx = (chroma === 0 || chroma === 3) ? 1 : 2, cy0 = (chroma === 0 || chroma === 3) ? 1 : (chroma === 2 ? 1 : 2);
+    const cy = cy0 * (2 - mbsOnly);
+    return { profile, compat, level, width, height, dispW: width - (cl + cr) * cx, dispH: height - (ct + cb) * cy, cropL: cl * cx, cropT: ct * cy };
+  } catch (e) { console.warn('sps parse failed', e); return null; }
+}
+function ensureDecoder() {
+  if (S.decoder) { if (S.decoder.state !== 'closed') return S.decoder; S.decoder = null; S.decCfg = ''; }
+  if (typeof VideoDecoder === 'undefined') return null;
+  try {
+    S.decoder = new VideoDecoder({ output: drawFrame, error: e => { console.warn('decoder error', e?.message || e); try { S.decoder.state !== 'closed' && S.decoder.close(); } catch (_) {} S.decoder = null; S.decCfg = ''; S.needKey = true; } });
+  } catch (e) { console.warn('no decoder', e); return null; }
+  return S.decoder;
+}
+function configureDecoder() {
+  const sps = S.sps, pps = S.pps; if (!sps || !pps) return false;
+  const p = parseSPS(sps); if (!p || !p.dispW || !p.dispH) return false;
+  const hex = v => (v & 255).toString(16).padStart(2, '0');
+  const codec = 'avc1.' + hex(p.profile) + hex(p.compat) + hex(p.level);
+  const key = codec + '|' + p.width + 'x' + p.height;
+  if (S.decCfg === key && S.decoder?.state === 'configured') return true;
+  const d = ensureDecoder(); if (!d) return false;
+  try { if (d.state === 'configured') d.reset(); } catch (_) {}
+  const avcC = new Uint8Array([1, sps[1], sps[2], sps[3], 0xfc, 0xe1, sps.length >> 8, sps.length & 255, ...sps, 1, pps.length >> 8, pps.length & 255, ...pps]);
+  try { d.configure({ codec, codedWidth: p.width, codedHeight: p.height, description: avcC.buffer, optimizeForLatency: true, hardwareAcceleration: 'no-preference' }); }
+  catch (e) { console.warn('configure failed', e); return false; }
+  S.decCfg = key; S.dispW = p.dispW; S.dispH = p.dispH; S.cropL = p.cropL; S.cropT = p.cropT; S.needKey = true;
+  if (cv.width !== p.dispW || cv.height !== p.dispH) { cv.width = p.dispW; cv.height = p.dispH; }
+  setAR(p.dispW / p.dispH); ui.vid.textContent = `H.264 ${p.dispH}p`; return true;
+}
+function drawFrame(frame) {
+  try {
+    const w = S.dispW || frame.displayWidth || frame.codedWidth, h = S.dispH || frame.displayHeight || frame.codedHeight;
+    if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+    ctx.drawImage(frame, S.cropL, S.cropT, w, h, 0, 0, w, h);
+    S.frames++; onFrame();
+  } catch (e) { console.warn('draw', e); } finally { frame.close(); }
+}
+function handleNal(nal) {
+  if (!nal.length) return;
+  const type = nal[0] & 0x1f;
+  if (type === 7) { S.sps = nal; return; }
+  if (type === 8) { S.pps = nal; return; }
+  if (type === 9) { flushAU(); return; }
+  if (type >= 1 && type <= 5) {
+    // first_mb_in_slice == 0 is coded as a single '1' bit, so a set high bit starts a new picture
+    if ((nal[1] & 0x80) !== 0 && au.vcl) flushAU();
+    au.nals.push(nal); au.vcl = true; if (type === 5) au.key = true;
+  } else if (au.vcl) { flushAU(); au.nals.push(nal); } else au.nals.push(nal);
+}
+function flushAU() {
+  if (!au.vcl) { au.nals = []; au.key = false; return; }
+  const nals = au.nals, key = au.key; au.nals = []; au.vcl = false; au.key = false;
+  const d = ensureDecoder(); if (!d) { fallback('WebCodecs is not available in this browser'); return; }
+  if (!configureDecoder()) return;
+  if (S.needKey && !key) return;
+  if (d.state !== 'configured') return;
+  let size = 0; for (const n of nals) size += 4 + n.length;
+  const data = new Uint8Array(size); let o = 0;
+  for (const n of nals) { data[o] = (n.length >>> 24) & 255; data[o + 1] = (n.length >>> 16) & 255; data[o + 2] = (n.length >>> 8) & 255; data[o + 3] = n.length & 255; data.set(n, o + 4); o += 4 + n.length; }
+  const ts = Math.max(S.lastTs + 1, Math.round(S.pktMs * 1000)); S.lastTs = ts;
+  try { d.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: ts, duration: 33333, data })); S.needKey = false; }
+  catch (e) { console.warn('decode', e?.message || e); }
+}
+function feedH264(u8) {
+  let buf = ab.pending.length ? concat(ab.pending, u8) : u8;
+  let start = 0, i = 0;
+  while (i + 2 < buf.length) {
+    if (buf[i] === 0 && buf[i + 1] === 0 && buf[i + 2] === 1) {
+      let end = i; if (end > start && buf[end - 1] === 0) end--;
+      if (end > start && ab.synced) handleNal(buf.subarray(start, end));
+      start = i + 3; i = start; ab.synced = true;
+      // the previous NAL is complete; if the new one is a slice that starts a new picture, the pending picture is finished now (one frame less latency)
+      const nt = buf[i] & 0x1f;
+      if (au.vcl && i + 1 < buf.length && nt >= 1 && nt <= 5 && (buf[i + 1] & 0x80) !== 0) flushAU();
+    } else i++;
   }
-  function onWs() {
-    connected = true; retry = 0; setState('ok', 'iPhone ' + (deviceName || '') + ' · Live');
-    ws.onmessage = ev => {
-      if (typeof ev.data === 'string') { let m; try { m = JSON.parse(ev.data); } catch { return; }
-        if (m.type === 'hello') { deviceName = m.device; document.title = m.device + ' · iOS Cloud Phone'; setState('ok', m.device + ' · iOS ' + String(m.ios).replace('iOS ', '') + ' · Live'); }
-        else if (m.type === 'pong') rtt = Date.now() - m.t;
-        else if (m.type === 'error') toast(m.message, 2500);
-        return; }
-      const head = new DataView(ev.data, 0, 16);
-      if (head.getUint8(0) !== 0x43) return;                       // 'C' magic
-      shotKB = Math.round(ev.data.byteLength / 1024);
-      draw(ev.data.slice(16));
-    };
-    ws.onclose = ev => { connected = false; deviceName = ''; if (ev.code === 4003) { setState('', 'Wrong access key', 'Access key rejected', 'Check the key from your deployer and reconnect.'); $('login').classList.remove('hide'); return; } schedule(); };
-    ws.onerror = () => {};
+  ab.pending = buf.subarray(start);
+}
+function concat(a, b) { const r = new Uint8Array(a.length + b.length); r.set(a, 0); r.set(b, a.length); return r; }
+function resetVideoState() {
+  ab.pending = new Uint8Array(0); ab.synced = false; au.nals = []; au.vcl = false; au.key = false;
+  S.sps = null; S.pps = null; S.needKey = true; S.h264Bytes = 0;
+  if (S.decoder) { try { S.decoder.state !== 'closed' && S.decoder.close(); } catch (_) {} S.decoder = null; S.decCfg = ''; }
+}
+function fallback(reason) {
+  if (S.vmode === 'mjpeg') return;
+  console.warn('fallback to MJPEG:', reason); setVMode('mjpeg'); toast('H.264 unavailable · MJPEG mode');
+}
+
+// ---------- packets ----------
+function onPacket(buf) {
+  const u8 = new Uint8Array(buf); if (u8.length < 17 || u8[0] !== 0x43 || u8[1] !== 0x58) return;
+  S.pktMs = new DataView(buf).getFloat64(8);
+  const kind = u8[3], body = u8.subarray(16);
+  if (kind === 2) { S.h264Bytes += body.length; feedH264(body); }
+  else if (kind === 1 && S.vmode === 'mjpeg') {
+    createImageBitmap(new Blob([body], { type: 'image/jpeg' })).then(bmp => {
+      if (S.vmode !== 'mjpeg') { bmp.close(); return; }
+      if (cv.width !== bmp.width || cv.height !== bmp.height) { cv.width = bmp.width; cv.height = bmp.height; setAR(bmp.width / bmp.height); }
+      ctx.drawImage(bmp, 0, 0); bmp.close(); ui.vid.textContent = `MJPEG ${cv.height}p`; S.frames++; onFrame();
+    }).catch(() => {});
   }
-  let deviceName = '';
-  function connect() {
-    if (closedByUser) return;
-    clearTimeout(retryTimer);
-    if (!key) { setState('', 'Access key needed'); $('login').classList.remove('hide'); return; }
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    setState('mid', 'Connecting…', 'Connecting to iPhone', 'Starting the iOS live stream…');
-    try { ws = new WebSocket(`${proto}://${location.host}/ws?key=${encodeURIComponent(key)}`); } catch { schedule(); return; }
-    ws.binaryType = 'arraybuffer'; onWs();
+}
+function onFrame() {
+  clearTimeout(S.fallbackTimer); clearTimeout(S.dropTimer);
+  if (!document.body.classList.contains('live')) { document.body.classList.add('live'); S.retries = 0; }
+  S.lastFrameAt = performance.now(); S.framesSinceOpen++;
+}
+function onText(m) {
+  switch (m.type) {
+    case 'hello':
+      S.devName = m.device || 'iPhone'; S.ios = m.ios || ''; S.island = !!m.island; S.video = m.video || null;
+      ui.island.hidden = !S.island; ui.dev.textContent = `${S.devName} · iOS ${S.ios}`;
+      showBoot('Waiting for video…'); clearTimeout(S.fallbackTimer);
+      if (S.vmode === 'h264') S.fallbackTimer = setTimeout(() => { if (S.framesSinceOpen < 2) fallback('no H.264 frames within 8 s'); }, 8000);
+      break;
+    case 'pong': S.rtt = Math.round(performance.now() - S.reqAt); S.lastPongAt = performance.now(); break;
+    case 'ack': if (m.op === 'tap' || m.op === 'swipe') { S.ackMs.push(m.ms); if (S.ackMs.length > 10) S.ackMs.shift(); } else if (m.op === 'vq') toast(`Stream set: quality ${m.quality} · scale ${m.scale} · ${m.fps} fps`); break;
+    case 'error': toast(String(m.message || m.op || 'error').slice(0, 80)); break;
   }
-  function schedule() {
-    if (closedByUser) return;
-    const d = Math.min(10000, 800 * Math.pow(2, retry++));
-    setState('', `Reconnecting in ${Math.ceil(d / 1000)}s`, 'Connection lost', 'Your iPhone keeps running. Reconnecting automatically…');
-    retryTimer = setTimeout(connect, d);
+}
+
+// ---------- connection ----------
+function connect() {
+  clearTimeout(S.reconnectTimer);
+  if (S.ws && (S.ws.readyState === 0 || S.ws.readyState === 1)) return;
+  if (!KEY) { offline('Access key missing', 'Link ke end me #key=… hona zaroori hai. Deployer se "Open Phone" button dabao.'); return; }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws?key=${encodeURIComponent(KEY)}`);
+  S.ws = ws; S.framesSinceOpen = 0; resetVideoState(); ws.binaryType = 'arraybuffer';
+  ui.badge.classList.remove('show'); ui.offline.classList.remove('show');
+  showBoot('Connecting…');
+  ws.onopen = () => { S.openedAt = performance.now(); S.lastPongAt = performance.now(); send({ type: 'mode', value: S.vmode }); };
+  ws.onmessage = ev => { if (typeof ev.data === 'string') { try { onText(JSON.parse(ev.data)); } catch (_) {} } else onPacket(ev.data); };
+  ws.onclose = ev => { if (S.ws === ws) S.ws = null; scheduleReconnect(ev.code); };
+  ws.onerror = () => {};
+}
+function scheduleReconnect(code) {
+  // keep the last picture on screen for short drops; show the overlay only if the outage lasts
+  clearTimeout(S.dropTimer); S.dropTimer = setTimeout(() => document.body.classList.remove('live'), 2000);
+  if (code === 4003) { offline('Wrong access key', 'Key match nahi hua. Deployer page se dobara "Open Phone" kholo.'); return; }
+  const delay = Math.min(8000, 500 * 2 ** S.retries); S.retries++;
+  S.downAt = S.downAt || performance.now();
+  ui.badge.textContent = `Reconnecting… (${S.retries})`; ui.badge.classList.add('show'); showBoot('Reconnecting…');
+  if (performance.now() - S.downAt > 15000) offline('Phone offline', 'Server se connection nahi ho paya. Agar runner restart hua hai to naya live URL deployer se kholo.');
+  S.reconnectTimer = setTimeout(connect, delay);
+}
+function offline(title, text) { ui.offTitle.textContent = title; ui.offText.textContent = text; ui.offline.classList.add('show'); ui.badge.classList.remove('show'); }
+setInterval(() => {
+  const now = performance.now(), w = S.ws;
+  if (w && w.readyState === 1) {
+    if (now - S.lastPongAt > 30000) { console.warn('keepalive timeout'); w.close(); return; }
+    S.reqAt = now; send({ type: 'ping' });
+    if (S.framesSinceOpen > 0) {
+      const idle = now - S.lastFrameAt;
+      if (idle > 10000 && idle < 13000) send({ type: 'mode', value: S.vmode });
+      else if (idle > 22000 && S.vmode === 'h264') fallback('video stalled');
+      else if (idle > 22000) send({ type: 'mode', value: 'mjpeg' });
+    }
   }
-  $('login').classList.toggle('hide', !!key);
-  $('keyGo').onclick = () => { key = $('keyIn').value.trim(); if (!key) return; localStorage.setItem('cloudx2_ios_key', key); $('login').classList.add('hide'); retry = 0; connect(); };
-  $('keyIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('keyGo').click(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !connected) { clearTimeout(retryTimer); retry = 0; connect(); } });
+}, 5000);
+setInterval(() => {
+  const now = performance.now(), dt = now - S.fpsAt; if (dt < 1000) return;
+  S.fps = Math.round(S.frames * 1000 / dt); S.frames = 0; S.fpsAt = now;
+  const open = !!S.ws && S.ws.readyState === 1, live = open && S.framesSinceOpen > 0 && now - S.lastFrameAt < 5000;
+  ui.fps.textContent = S.fps + ' fps';
+  if (now >= S.toastUntil) {
+    ui.net.textContent = live ? (S.rtt == null ? 'live' : S.rtt + ' ms') : open ? 'no video' : 'reconnecting';
+    ui.net.className = live ? 'ok' : 'warn';
+  }
+  if (live && S.video && S.vmode === 'h264' && !/H\.264/.test(ui.vid.textContent)) ui.vid.textContent = 'H.264';
+}, 1000);
 
-  // ---- touch -> iPhone ----
-  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
-  cv.addEventListener('pointerdown', e => { if (!connected) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); st = { id: e.pointerId, x0: x, y0: y, x, y, t0: performance.now(), moved: false }; });
-  cv.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const [x, y] = pt(e); if (Math.hypot(x - st.x0, y - st.y0) > 0.012) st.moved = true; st.x = x; st.y = y; });
-  cv.addEventListener('pointerup', e => { if (!st || e.pointerId !== st.id) return; const s = st; st = null; const hold = (performance.now() - s.t0) / 1000;
-    if (s.moved) send({ type: 'swipe', x1: s.x0, y1: s.y0, x2: s.x, y2: s.y, duration: Math.max(0.15, Math.min(2.5, hold)) });
-    else if (hold >= 0.55) send({ type: 'swipe', x1: s.x0, y1: s.y0, x2: s.x0, y2: s.y0, duration: Math.min(3, hold) });
-    else send({ type: 'tap', x: s.x0, y: s.y0 }); });
-  cv.addEventListener('pointercancel', () => { st = null; });
-  cv.addEventListener('contextmenu', e => e.preventDefault());
+// ---------- input ----------
+function toPoint(cx, cy) { const r = screenEl.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (cx - r.left) / r.width)), y: Math.min(1, Math.max(0, (cy - r.top) / r.height)) }; }
+let ptr = null;
+screenEl.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; e.preventDefault();
+  try { screenEl.setPointerCapture(e.pointerId); } catch (_) {}
+  ptr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, t0: performance.now(), moved: false };
+});
+screenEl.addEventListener('pointermove', e => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  ptr.x1 = e.clientX; ptr.y1 = e.clientY;
+  if (Math.hypot(ptr.x1 - ptr.x0, ptr.y1 - ptr.y0) > 10) ptr.moved = true;
+});
+screenEl.addEventListener('pointerup', e => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  const p = ptr; ptr = null; const dt = (performance.now() - p.t0) / 1000; const a = toPoint(p.x0, p.y0), b = toPoint(p.x1, p.y1);
+  if (p.moved) send({ type: 'swipe', x1: a.x, y1: a.y, x2: b.x, y2: b.y, duration: Math.min(1.2, Math.max(0.08, dt)), id: nid() });
+  else send({ type: 'tap', x: a.x, y: a.y, duration: dt > 0.6 ? Math.min(2.5, dt) : undefined, id: nid() });
+});
+screenEl.addEventListener('pointercancel', () => { ptr = null; });
+screenEl.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  const map = { Backspace: 'backspace', Enter: 'enter', Escape: 'escape', Tab: 'tab', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (map[e.key]) { e.preventDefault(); cx.key(map[e.key]); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'h' || e.key === 'H') { cx.button('home'); return; }
+  if (e.key === 'l' || e.key === 'L') { cx.button('lock'); return; }
+  if (e.key === 'f' || e.key === 'F') { cycleMode(); return; }
+  if (e.key === 'k' || e.key === 'K') { cx.keys(); return; }
+  if (e.key === 'a' || e.key === 'A') { cx.apps(); return; }
+  if (e.key === 'm' || e.key === 'M') { cx.toggleVideo(); return; }
+  if (e.key === 'q' || e.key === 'Q') { cx.cycleQuality(); return; }
+  if (e.key.length === 1) { e.preventDefault(); send({ type: 'text', value: e.key }); }
+});
 
-  // ---- buttons / keyboard / apps ----
-  const btn = (id, name) => $(id).onclick = () => send({ type: 'button', name });
-  btn('bHome', 'home'); btn('bLock', 'lock'); btn('bVolUp', 'volumeup'); btn('bVolDn', 'volumedown');
-  const sheet = (id, open) => { $(id).classList.toggle('show', open === undefined ? !$(id).classList.contains('show') : open); if (open) setTimeout(() => $(id).querySelector('input')?.focus(), 320); };
-  $('bKbd').onclick = () => { sheet('apps', false); sheet('kbd'); };
-  $('bApps').onclick = () => { sheet('kbd', false); sheet('apps'); };
-  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.sheet').classList.remove('show'));
-  $('kBack').onclick = () => send({ type: 'key', key: 'backspace' });
-  $('kEnter').onclick = () => send({ type: 'key', key: 'enter' });
-  $('kSend').onclick = () => { const v = $('txt').value; if (!v) return; send({ type: 'text', value: v }); $('txt').value = ''; toast('Typed on iPhone'); };
-  $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('kSend').onclick(); } });
-  $('grid').innerHTML = APPS.filter((a, i) => APPS.findIndex(b => b[1] === a[1]) === i).map(([ic, id]) => `<button class="app" data-app="${id}"><i>${ic}</i><span>${NAMES[id] || id}</span></button>`).join('');
-  $('grid').onclick = e => { const b = e.target.closest('[data-app]'); if (!b) return; fetch('/api/launch?app=' + b.dataset.app).then(r => r.json()).then(j => { toast(j.ok ? (NAMES[b.dataset.app] || b.dataset.app) + ' opening…' : 'App not available on simulator'); if (j.ok) $('apps').classList.remove('show'); }).catch(() => toast('Failed')); };
-  $('goUrl').onclick = () => { const u = $('url').value.trim(); if (!u) return; fetch('/api/open?url=' + encodeURIComponent(u)).then(r => r.json()).then(j => { toast(j.ok ? 'Opening in Safari…' : 'Could not open'); if (j.ok) $('apps').classList.remove('show'); }).catch(() => toast('Failed')); };
-
-  // ---- stats ----
-  setInterval(() => {
-    fps = frames; frames = 0;
-    meta.innerHTML = `${fps} fps${shotKB ? ' · ' + shotKB + ' KB' : ''}<br>${rtt ? rtt + ' ms' : '— ms'}`;
-    if (connected && lastFrameAt && Date.now() - lastFrameAt > 8000) setState('mid', 'Waiting for frames…', 'Stream paused', 'The iPhone is still running. Frames will resume automatically.');
-  }, 1000);
-  setInterval(() => { if (connected) send({ type: 'ping', t: Date.now() }); }, 2000);
-
-  connect();
+// ---------- public controls ----------
+const cx = {
+  button(name) { send({ type: 'button', name }); pokeUI(); },
+  key(k) { send({ type: 'key', key: k }); },
+  sendText() { const v = $('#txt').value; if (!v) return; send({ type: 'text', value: v }); $('#txt').value = ''; },
+  keys() { ui.sheets.keys.classList.toggle('open'); ui.sheets.apps.classList.remove('open'); pokeUI(); },
+  apps() { ui.sheets.apps.classList.toggle('open'); ui.sheets.keys.classList.remove('open'); pokeUI(); },
+  closeSheets() { for (const s of Object.values(ui.sheets)) s.classList.remove('open'); },
+  openUrl() {
+    const v = $('#url').value.trim(); if (!v) return;
+    const url = /^[a-z]+:/i.test(v) ? v : 'https://' + v;
+    fetch(`/api/open?url=${encodeURIComponent(url)}&key=${encodeURIComponent(KEY)}`).then(r => r.json()).then(j => { toast(j.error ? j.error : 'Opening in Safari…'); if (!j.error) cx.closeSheets(); }).catch(() => toast('Failed'));
+  },
+  retry() { S.downAt = null; S.retries = 0; connect(); },
+  cycleMode,
+  toggleVideo() { setVMode(S.vmode === 'h264' ? 'mjpeg' : 'h264', true); },
+  cycleQuality() {
+    const steps = [[0.5, 'Fast', 0.6, 30], [0.75, 'HD', 0.8, 30], [1.0, 'Ultra', 0.9, 24]];
+    S.qi = (S.qi + 1) % steps.length; const [s, name, q, f] = steps[S.qi];
+    ui.q.innerHTML = '<i>Q</i>' + name; send({ type: 'vq', scale: s, quality: q, fps: f }); toast(`Stream: ${name} (scale ${s})`);
+  },
+};
+window.cx = cx;
+function setVMode(v, manual) {
+  S.vmode = v; resetVideoState(); S.framesSinceOpen = 0; clearTimeout(S.fallbackTimer);
+  ui.vmode.innerHTML = '<i>HD</i>' + (v === 'h264' ? 'Auto' : 'MJPEG'); ui.vmode.classList.toggle('on', v === 'h264');
+  ui.vid.textContent = v === 'h264' ? 'H.264' : 'MJPEG';
+  if (v === 'h264' && typeof VideoDecoder === 'undefined') { toast('WebCodecs not supported — MJPEG'); v = 'mjpeg'; S.vmode = 'mjpeg'; }
+  send({ type: 'mode', value: S.vmode });
+  if (S.vmode === 'h264') S.fallbackTimer = setTimeout(() => { if (S.framesSinceOpen < 2) fallback('no H.264 frames within 8 s'); }, 8000);
+  if (manual) toast(S.vmode === 'h264' ? 'H.264 HD mode' : 'MJPEG mode');
+}
+$('#txt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cx.sendText(); send({ type: 'key', key: 'enter' }); } });
+$('#url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cx.openUrl(); } });
+for (const [id, name, icon] of APPS) {
+  const b = document.createElement('button'); b.innerHTML = `<i>${icon}</i>${name}`;
+  b.onclick = () => fetch(`/api/launch?app=${id}&key=${encodeURIComponent(KEY)}`).then(r => r.json()).then(j => { toast(j.error ? j.error : `Opening ${name}…`); if (!j.error) cx.closeSheets(); }).catch(() => toast('Failed'));
+  $('#appsGrid').appendChild(b);
+}
+layout(); setMode('fit', true);
+connect();
 })();
 </script>
 </body>
