@@ -43,14 +43,13 @@ const inputs2 = () => {
   ws.send(JSON.stringify({ type: 'swipe', x1: 0.02, y1: 0.5, x2: 0.65, y2: 0.5, duration: 0.25, id: 's1' })); // Back
   ws.send(JSON.stringify({ type: 'button', name: 'home', presses: 2 })); // Tabs (app switcher)
 };
-setInterval(() => { if (st.hello && !st.done) { if (!st.acks.tap || !st.acks.button) inputs(); ping(); } }, 15000).unref?.();
-const t2 = setTimeout(() => { if (!st.done && st.acks.touch !== true) inputs2(); }, 12000);
+setInterval(() => { if (st.hello && !st.done) { if (!st.acks.tap || !st.acks.button) inputs(); if (!(st.acks.touch === true && st.acks.swipe && st.acks['button-2'])) inputs2(); ping(); } }, 15000).unref?.();
 
 ws.onmessage = ev => {
   if (typeof ev.data === 'string') {
     const m = JSON.parse(ev.data);
     if (m.type === 'hello') {
-      st.hello = m; console.log(`HELLO ${el()}`, JSON.stringify(m)); inputs(); ping();
+      st.hello = m; console.log(`HELLO ${el()}`, JSON.stringify(m)); inputs(); setTimeout(inputs2, 1500); ping();
       ws.send(JSON.stringify({ type: 'mode', value: 'h264' }));
     } else if (m.type === 'pong') { st.rtt = Date.now() - st.pingAt; }
     else if (m.type === 'ack') { st.acks[m.op] = m.ms ?? true; console.log(`ACK ${el()} ${m.op} ${m.ms ?? ''}ms`); }
@@ -69,13 +68,15 @@ function check() {
   st.videoOK = (st.idrs >= 1 && st.sps && st.pps && st.h264Bytes > 150000) || (st.jpeg >= 3 && st.jpegBytes > 30000);
   const inputOK = !!st.acks.tap && !!st.acks.button && st.acks.touch === true && !!st.acks.swipe && !!st.acks['button-2'];
   // phase 1: H.264 must produce an IDR + SPS/PPS within 60s, otherwise fall back to MJPEG for 45s
+
   if (st.vmode === 'h264' && st.jpeg === 0 && (st.idrs >= 2 && st.h264Bytes > 300000)) { st.vmode = 'mjpeg'; st.mjpegAt = Date.now(); ws.send(JSON.stringify({ type: 'mode', value: 'mjpeg' })); console.log(`H264 OK ${el()} -> testing MJPEG fallback`); }
   if (st.vmode === 'h264' && Date.now() - t0 > 60000) { st.vmode = 'mjpeg'; st.mjpegAt = Date.now(); ws.send(JSON.stringify({ type: 'mode', value: 'mjpeg' })); console.log(`H264 not usable ${el()} -> MJPEG only`); }
   if (st.vmode === 'mjpeg' && st.jpeg >= 3) {
+    if (!inputOK) { if (Date.now() - t0 > 90000) { clearTimeout(timer); finish(6, `${el()} video ok but inputs missing ${JSON.stringify(st.acks)}`); } return; }
     clearTimeout(timer);
     const ms = Date.now() - t0;
     console.log(`STREAM — h264 ${st.h264pk} packets ${(st.h264Bytes / 1024).toFixed(0)} KB in ${((st.mjpegAt - (st.firstH264 || st.mjpegAt)) / 1000).toFixed(1)}s (${(st.h264Bytes / 1024 / Math.max(0.1, (st.mjpegAt - (st.firstH264 || st.mjpegAt)) / 1000)).toFixed(0)} KB/s), jpeg ${st.jpeg} frames, input ${JSON.stringify(st.acks)}`);
-    finish(inputOK ? 0 : 6, `${el()} video=${st.idrs ? 'H264+MJPEG' : 'MJPEG'} (idr=${st.idrs} keyframes, ${(st.h264Bytes / 1024).toFixed(0)} KB, jpeg=${st.jpeg}) input=${inputOK ? 'OK' : 'NO ACKS'} rtt=${st.rtt}ms`);
+    finish(inputOK ? 0 : 6, `${el()} video=${st.idrs ? 'H264+MJPEG' : 'MJPEG'} (idr=${st.idrs} keyframes, ${(st.h264Bytes / 1024).toFixed(0)} KB, jpeg=${st.jpeg}) input=${inputOK ? 'OK' : 'NO ACKS ' + JSON.stringify(st.acks)} rtt=${st.rtt}ms`);
   }
   if (!inputOK && Date.now() - t0 > 150000) { clearTimeout(timer); finish(6, `input not acked ${el()} ${report()}`); }
 }
