@@ -180,6 +180,11 @@ class Bridge {
       this.proc.stdin.write(JSON.stringify({ id, ...obj }) + '\n');
     });
   }
+  // fire-and-forget write for streaming ops (touch move) — latency matters more than the reply
+  send(obj) {
+    if (!this.proc || !this.ready) return;
+    try { this.proc.stdin.write(JSON.stringify(obj) + '\n'); } catch {}
+  }
   waitReady(ms = 30000) {
     if (this.ready) return Promise.resolve();
     return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('bridge ready timeout')), ms); this.readyWaiters.push(() => { clearTimeout(t); res(); }); });
@@ -297,8 +302,18 @@ async function handleControl(conn, m) {
     }
     case 'swipe': {
       const t0 = Date.now();
-      await bridge.call({ op: 'swipe', x1: px(m.x1), y1: py(m.y1), x2: px(m.x2), y2: py(m.y2), duration: clamp(m.duration || 0.3, 0.05, 3) }, 12000);
+      // distance-based step size: the companion interpolates a swipe into ~10px touch-downs,
+      // so pass delta = 10 (fine) and a duration proportional to how long the finger moved
+      await bridge.call({ op: 'swipe', x1: px(m.x1), y1: py(m.y1), x2: px(m.x2), y2: py(m.y2), delta: 10, duration: clamp(m.duration || 0.3, 0.05, 3) }, 12000);
       conn.sendText({ type: 'ack', op: 'swipe', id: m.id, ms: Date.now() - t0 }); return;
+    }
+    case 'touch': {
+      // raw finger streaming from the page: down/move/up, fire-and-forget (no await, no ack)
+      if (!bridge.ready) return;
+      const t = { op: 'touch', phase: m.phase, x: px(m.x), y: py(m.y) };
+      bridge.send(t);
+      if (m.phase === 'up') conn.sendText({ type: 'ack', op: 'touch', id: m.id });
+      return;
     }
     case 'text': {
       const v = String(m.value ?? '').slice(0, 500); if (!v) return;
@@ -311,7 +326,9 @@ async function handleControl(conn, m) {
     }
     case 'button': {
       const b = BUTTONS[String(m.name || '').toLowerCase()]; if (!b) return;
-      await bridge.call({ op: 'button', name: b }); conn.sendText({ type: 'ack', op: 'button', name: b }); return;
+      const presses = b === 'HOME' ? clamp(m.presses | 0 || 1, 1, 2) : 1;  // presses=2 -> app switcher
+      await bridge.call({ op: 'button', name: b, presses }, 8000);
+      conn.sendText({ type: 'ack', op: 'button', name: b + (presses === 2 ? '-2' : '') }); return;
     }
     default: return;
   }
