@@ -31,8 +31,20 @@ function scan(u8) {
 
 const timer = setTimeout(() => finish(5, `timeout ${el()} ${report()}`), 240000);
 const ping = () => { st.pingAt = Date.now(); ws.send(JSON.stringify({ type: 'ping' })); };
-const inputs = () => { ws.send(JSON.stringify({ type: 'tap', x: 0.5, y: 0.5, id: 't1' })); ws.send(JSON.stringify({ type: 'button', name: 'home' })); };
+const inputs = () => {
+  ws.send(JSON.stringify({ type: 'tap', x: 0.5, y: 0.5, id: 't1' }));
+  ws.send(JSON.stringify({ type: 'button', name: 'home' }));
+};
+const inputs2 = () => {
+  // raw finger: down -> a few moves -> up (must not error), then Back gesture + Tabs (home x2)
+  ws.send(JSON.stringify({ type: 'touch', phase: 'down', x: 0.5, y: 0.5 }));
+  for (let i = 1; i <= 5; i++) ws.send(JSON.stringify({ type: 'touch', phase: 'move', x: 0.5 + i * 0.04, y: 0.5 + i * 0.02 }));
+  ws.send(JSON.stringify({ type: 'touch', phase: 'up', x: 0.7, y: 0.6 }));
+  ws.send(JSON.stringify({ type: 'swipe', x1: 0.02, y1: 0.5, x2: 0.65, y2: 0.5, duration: 0.25, id: 's1' })); // Back
+  ws.send(JSON.stringify({ type: 'button', name: 'home', presses: 2 })); // Tabs (app switcher)
+};
 setInterval(() => { if (st.hello && !st.done) { if (!st.acks.tap || !st.acks.button) inputs(); ping(); } }, 15000).unref?.();
+const t2 = setTimeout(() => { if (!st.done && st.acks.touch !== true) inputs2(); }, 12000);
 
 ws.onmessage = ev => {
   if (typeof ev.data === 'string') {
@@ -55,7 +67,7 @@ ws.onmessage = ev => {
 function check() {
   if (st.done || !st.hello) return;
   st.videoOK = (st.idrs >= 1 && st.sps && st.pps && st.h264Bytes > 150000) || (st.jpeg >= 3 && st.jpegBytes > 30000);
-  const inputOK = !!st.acks.tap && !!st.acks.button;
+  const inputOK = !!st.acks.tap && !!st.acks.button && st.acks.touch === true && !!st.acks.swipe && !!st.acks['button-2'];
   // phase 1: H.264 must produce an IDR + SPS/PPS within 60s, otherwise fall back to MJPEG for 45s
   if (st.vmode === 'h264' && st.jpeg === 0 && (st.idrs >= 2 && st.h264Bytes > 300000)) { st.vmode = 'mjpeg'; st.mjpegAt = Date.now(); ws.send(JSON.stringify({ type: 'mode', value: 'mjpeg' })); console.log(`H264 OK ${el()} -> testing MJPEG fallback`); }
   if (st.vmode === 'h264' && Date.now() - t0 > 60000) { st.vmode = 'mjpeg'; st.mjpegAt = Date.now(); ws.send(JSON.stringify({ type: 'mode', value: 'mjpeg' })); console.log(`H264 not usable ${el()} -> MJPEG only`); }
