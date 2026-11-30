@@ -146,7 +146,10 @@ def main() -> None:
                         name = str(req["name"]).upper()
                         presses = int(req.get("presses") or 1)
                         evs: list[HIDEvent] = []
-                        for _ in range(max(1, presses)):
+                        for i in range(max(1, presses)):
+                            if i > 0:
+                                # iOS needs the two presses separated in time to read a double press
+                                evs.append(HIDDelay(duration=0.15))
                             evs.extend(button_press_to_events(HIDButtonType[name]))
                         enqueue(evs)
                     elif op == "screenshot":
