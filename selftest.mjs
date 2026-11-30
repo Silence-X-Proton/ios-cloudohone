@@ -52,7 +52,7 @@ ws.onmessage = ev => {
       st.hello = m; console.log(`HELLO ${el()}`, JSON.stringify(m)); inputs(); setTimeout(inputs2, 1500); ping();
       ws.send(JSON.stringify({ type: 'mode', value: 'h264' }));
     } else if (m.type === 'pong') { st.rtt = Date.now() - st.pingAt; }
-    else if (m.type === 'ack') { st.acks[m.op] = m.ms ?? true; console.log(`ACK ${el()} ${m.op} ${m.ms ?? ''}ms`); }
+    else if (m.type === 'ack') { const k = m.op === 'button' && m.name ? (m.name.endsWith('-2') ? 'button-2' : 'button') : m.op; st.acks[k] = m.ms ?? true; console.log(`ACK ${el()} ${k} ${m.ms ?? ''}ms`); }
     else if (m.type === 'error') { st.errors.push(m.message); console.log('SERVER ERROR', m.message); }
     check(); return;
   }
