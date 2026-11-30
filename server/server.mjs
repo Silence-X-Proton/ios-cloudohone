@@ -114,10 +114,24 @@ const APPS = {
 };
 
 let idbQueue = Promise.resolve();
-function idb(args, timeoutMs = 10000) {
+function idb(args, timeoutMs = 30000) {
   const job = idbQueue.then(() => run(IDB, [...args, '--udid', info.udid], timeoutMs));
   idbQueue = job.catch(() => {});
   return job;
+}
+const SHOT_PNG = SHOT.replace(/\.jpg$/, '.png');
+// fast path: screenshot via the persistent idb companion (registered by the workflow) —
+// avoids simctl's per-call cold IMConnection which can take 5-14s on these runners.
+async function captureShot() {
+  try {
+    await run(IDB, ['screenshot', SHOT_PNG, '--udid', info.udid], 45000);
+    await run('sips', ['-s', 'format', 'jpeg', '-Z', String(MAX_EDGE || 1206), SHOT_PNG, '--out', MAX_EDGE ? SHOT_SMALL : SHOT], 20000);
+    return MAX_EDGE ? SHOT_SMALL : SHOT;
+  } catch { /* companion route not available — fall back to simctl */ }
+  await run('xcrun', ['simctl', 'io', info.udid, 'screenshot', '--type=jpeg', SHOT], 60000);
+  let out = SHOT;
+  if (MAX_EDGE) { await run('sips', ['-Z', String(MAX_EDGE), SHOT, '--out', SHOT_SMALL], 20000); out = SHOT_SMALL; }
+  return out;
 }
 const [PW, PH] = info.points;
 const px = v => Math.round(Math.min(1, Math.max(0, +v || 0)) * (PW - 1));
@@ -177,9 +191,7 @@ async function captureLoop() {
     const t0 = Date.now();
     try {
       targetFps = Math.max(...[...clients].map(c => c.fps || FPS_TARGET));
-      await run('xcrun', ['simctl', 'io', info.udid, 'screenshot', '--type=jpeg', SHOT], 8000);
-      let out = SHOT;
-      if (MAX_EDGE) { await run('sips', ['-Z', String(MAX_EDGE), SHOT, '--out', SHOT_SMALL], 8000); out = SHOT_SMALL; }
+      const out = await captureShot();
       const jpg = await fs.promises.readFile(out);
       if (!info.pixels[0]) { try { const o = await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', SHOT]); const w = +(/pixelWidth: (\d+)/.exec(o)?.[1]); const h = +(/pixelHeight: (\d+)/.exec(o)?.[1]); if (w && h) { info.pixels = [w, h]; } } catch {} }
       lastFrame = jpg; lastFrameTs = Date.now(); seq++;
@@ -191,7 +203,7 @@ async function captureLoop() {
       }
       fpsEMA = fpsEMA ? fpsEMA * 0.85 + (1000 / Math.max(1, Date.now() - t0)) * 0.15 : 1000 / Math.max(1, Date.now() - t0);
     } catch (e) {
-      log('shot fail:', e.message); await sleep(800);
+      log('shot fail:', e.message); await sleep(2500);
     }
     const budget = 1000 / targetFps - (Date.now() - t0);
     if (budget > 0) await sleep(budget);
@@ -215,7 +227,7 @@ async function handler(req, res) {
   if (p.startsWith('/public/')) return serveFile(res, path.join(PUBLIC_DIR, path.normalize(p.slice(8))));
   if (p === '/api/status') return json(res, 200, { ok: true, device: info.model || info.name, ios: info.runtime, udid: info.udid, points: [PW, PH], pixels: info.pixels, clients: clients.size, fps: Math.round(fpsEMA * 10) / 10, shotMs, frames: seq, lastFrameAgoMs: lastFrameTs ? Date.now() - lastFrameTs : null, hasFrame: !!lastFrame, uptime: Math.round(process.uptime()), version: 'ios-cloudohone/1.0' });
   if (p === '/api/shot.jpg') { if (!lastFrame) return json(res, 404, { error: 'no frame yet' }); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); return res.end(lastFrame); }
-  if (p === '/api/frame-now.jpg') { await run('xcrun', ['simctl', 'io', info.udid, 'screenshot', '--type=jpeg', SHOT], 8000); const jpg = await fs.promises.readFile(SHOT); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); return res.end(jpg); }
+  if (p === '/api/frame-now.jpg') { await run('xcrun', ['simctl', 'io', info.udid, 'screenshot', '--type=jpeg', SHOT], 60000); const jpg = await fs.promises.readFile(SHOT); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); return res.end(jpg); }
   if (p === '/api/open') {
     const u = url.searchParams.get('url') || '';
     if (!/^(https?|tel|mailto|maps|sms):/.test(u) || u.length > 2000) return json(res, 400, { error: 'invalid url' });
