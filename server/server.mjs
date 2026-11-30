@@ -327,8 +327,9 @@ async function handleControl(conn, m) {
     case 'button': {
       const b = BUTTONS[String(m.name || '').toLowerCase()]; if (!b) return;
       const presses = b === 'HOME' ? clamp(m.presses | 0 || 1, 1, 2) : 1;  // presses=2 -> app switcher
+      const t0 = Date.now();
       await bridge.call({ op: 'button', name: b, presses }, 8000);
-      conn.sendText({ type: 'ack', op: 'button', name: b + (presses === 2 ? '-2' : '') }); return;
+      conn.sendText({ type: 'ack', op: 'button', name: b + (presses === 2 ? '-2' : ''), id: m.id, ms: Date.now() - t0 }); return;
     }
     default: return;
   }
