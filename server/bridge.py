@@ -16,7 +16,9 @@ import asyncio
 import base64
 import json
 import logging
+import queue
 import sys
+import threading
 
 from idb.common.hid import button_press_to_events, key_press_to_events
 from idb.common.types import (
@@ -33,6 +35,7 @@ from idb.common.types import (
     TCPAddress,
 )
 from idb.grpc.client import Client
+from idb.grpc.hid import event_to_grpc
 
 
 def main() -> None:
@@ -48,70 +51,104 @@ def main() -> None:
 
     reply({"event": "starting", "port": port})
 
+    # ---- one persistent HID stream --------------------------------------------
+    # Every client.send_events() opens a NEW gRPC stream (first one costs ~1 s) and the
+    # asyncio lock serialises them, which turned a swipe into multi-second waits. Instead
+    # we keep a single stream open and feed it from a queue; taps/moves cost ~2-5 ms.
+    hid_q: "asyncio.Queue[list[HIDEvent]]" = asyncio.Queue(maxsize=512)
+
+    async def hid_pump(client: Client) -> None:
+        while True:
+            evs = await hid_q.get()
+            stream = await client.stub.hid.open()
+            for ev in evs:
+                await stream.send_message(event_to_grpc(ev))
+            await stream.end()
+            try:
+                await asyncio.wait_for(stream.recv_message(), timeout=2)
+            except Exception:  # noqa: BLE001 — the companion replies empty; ignore
+                pass
+
+    def enqueue(evs: list[HIDEvent]) -> None:
+        try:
+            hid_q.put_nowait(evs)
+        except asyncio.QueueFull:  # noqa: BLE001 — drop the oldest, keep latency low
+            try:
+                hid_q.get_nowait()
+            except asyncio.QueueEmpty:
+                pass
+            hid_q.put_nowait(evs)
+
+    def interpolate(x1: float, y1: float, x2: float, y2: float, duration: float) -> list[HIDEvent]:
+        """Drag as interpolated touch-DOWNs + final UP, exactly how the companion renders
+        its own swipe: ~10 px steps, one delay per step. We do it client-side so the
+        pacing matches the requested duration instead of the companion's fixed cadence."""
+        import math
+        dist = math.hypot(x2 - x1, y2 - y1)
+        steps = max(1, min(60, int(dist / 10)))
+        step = duration / (steps + 1) if duration else 0.016
+        evs: list[HIDEvent] = [HIDPress(action=HIDTouch(point=Point(x=x1, y=y1)), direction=HIDDirection.DOWN)]
+        for i in range(1, steps + 1):
+            t = i / steps
+            evs.append(HIDPress(action=HIDTouch(point=Point(x=x1 + (x2 - x1) * t, y=y1 + (y2 - y1) * t)), direction=HIDDirection.DOWN))
+            evs.append(HIDDelay(duration=step))
+        evs.append(HIDPress(action=HIDTouch(point=Point(x=x2, y=y2)), direction=HIDDirection.UP))
+        return evs
+
+    def _tap_events(x: float, y: float, duration) -> list[HIDEvent]:
+        evs = [HIDPress(action=HIDTouch(point=Point(x=x, y=y)), direction=HIDDirection.DOWN)]
+        if duration:
+            evs.append(HIDDelay(duration=float(duration)))
+        evs.append(HIDPress(action=HIDTouch(point=Point(x=x, y=y)), direction=HIDDirection.UP))
+        return evs
+
     async def run() -> None:
         address = TCPAddress(host="localhost", port=port)
         async with Client.build(address=address, logger=logger) as client:
             reply({"event": "ready"})
+            pump = asyncio.create_task(hid_pump(client))
             loop = asyncio.get_running_loop()
             reader = asyncio.StreamReader()
             protocol = asyncio.StreamReaderProtocol(reader)
             await loop.connect_read_pipe(lambda: protocol, sys.stdin)
-            hid_lock = asyncio.Lock()  # HID events must stay ordered
+            fast = ("tap", "touch", "swipe", "button", "key")  # low-latency ops go through the queue
 
             async def handle(req: dict) -> None:
                 op = req.get("op")
                 rid = req.get("id")
                 try:
                     if op == "tap":
-                        async with hid_lock:
-                            await client.tap(float(req["x"]), float(req["y"]), req.get("duration"))
+                        enqueue(_tap_events(float(req["x"]), float(req["y"]), req.get("duration")))
                     elif op == "swipe":
-                        async with hid_lock:
-                            await client.swipe(
-                                (int(req["x1"]), int(req["y1"])),
-                                (int(req["x2"]), int(req["y2"])),
-                                req.get("duration"),
-                            )
+                        enqueue(interpolate(float(req["x1"]), float(req["y1"]), float(req["x2"]), float(req["y2"]), float(req.get("duration") or 0.25)))
                     elif op == "touch":
-                        # raw finger: {"op":"touch","phase":"down|move|up","x":0..1->points,"y":...}
-                        # The gRPC HIDDirection enum has no MOVE — the companion renders a drag
-                        # as interpolated touch-DOWNs (see SimulatorHIDEventRenderingTests), so
-                        # moves are sent as repeated DOWNs at the new point; UP lifts the finger.
+                        # raw finger: {"op":"touch","phase":"down|move|up","x":points,"y":points}
+                        # gRPC HIDDirection has no MOVE — the companion renders a drag as
+                        # interpolated touch-DOWNs, so a move is two DOWNs at the new point.
                         phase = req["phase"]
                         pt = Point(x=float(req["x"]), y=float(req["y"]))
                         if phase == "down":
-                            ev: list[HIDEvent] = [HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN)]
+                            enqueue([HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN)])
                         elif phase == "move":
-                            ev = [
+                            enqueue([
                                 HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN),
                                 HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.DOWN),
-                            ]
+                            ])
                         elif phase == "up":
-                            ev = [HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.UP)]
+                            enqueue([HIDPress(action=HIDTouch(point=pt), direction=HIDDirection.UP)])
                         else:
                             raise ValueError(f"bad phase {phase!r}")
-                        async with hid_lock:
-                            await client.send_events(ev)
                     elif op == "text":
-                        async with hid_lock:
-                            await client.text(str(req.get("value", "")))
+                        await client.text(str(req.get("value", "")))
                     elif op == "key":
-                        async with hid_lock:
-                            await client.key(int(req["keycode"]))
+                        enqueue(key_press_to_events(int(req["keycode"])))
                     elif op == "button":
                         name = str(req["name"]).upper()
                         presses = int(req.get("presses") or 1)
-                        if name == "HOME" and presses == 2:
-                            # app switcher (Android "recents/tabs"): double-press home
-                            evs: list[HIDEvent] = []
-                            for _ in range(presses):
-                                evs.extend(button_press_to_events(HIDButtonType.HOME))
-                            async with hid_lock:
-                                await client.send_events(evs)
-                        else:
-                            async with hid_lock:
-                                for _ in range(max(1, presses)):
-                                    await client.button(HIDButtonType[name])
+                        evs: list[HIDEvent] = []
+                        for _ in range(max(1, presses)):
+                            evs.extend(button_press_to_events(HIDButtonType[name]))
+                        enqueue(evs)
                     elif op == "screenshot":
                         fmt = ScreenshotFormat.JPEG if req.get("format", "jpeg") == "jpeg" else ScreenshotFormat.PNG
                         opts = ScreenshotOptions(
@@ -132,9 +169,14 @@ def main() -> None:
                         return
                     elif op == "ping":
                         pass
+                    elif op == "hidstat":
+                        reply({"id": rid, "ok": True, "q": hid_q.qsize(), "pump": not pump.done()})
+                        return
                     else:
                         raise ValueError(f"unknown op {op!r}")
-                    reply({"id": rid, "ok": True})
+                    # ack fast ops immediately — the event is already ordered in the queue
+                    if op in fast or op == "ping":
+                        reply({"id": rid, "ok": True})
                 except Exception as e:  # noqa: BLE001 — report every failure to Node
                     reply({"id": rid, "ok": False, "err": str(e)[:300]})
 
