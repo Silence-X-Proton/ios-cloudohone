@@ -21,8 +21,9 @@ body[data-mode="fit"] #toasts{top:auto;bottom:calc(var(--dockh,60px) + 24px)}
   body[data-mode="fit"] #stage{padding:8px 0}
   body[data-mode="fit"] #topbar{left:12px;transform:none}
   body[data-mode="fit"] #toasts{left:12px;top:52px;bottom:auto;transform:none;align-items:flex-start}
-  body[data-mode="fit"] #dock{left:calc(50% + var(--dw) / 2 + 24px);top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:6px;width:auto;max-width:none;padding:8px}
-  body[data-mode="fit"] #dock button{justify-content:flex-start;width:100%;padding:9px 14px 9px 12px}
+  body[data-mode="fit"] #dock{left:calc(50% + var(--dw) / 2 + 22px);top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:8px;width:auto;max-width:none;padding:6px}
+  body[data-mode="fit"] #dock .grp{flex-direction:column}
+  body[data-mode="fit"] #dock button{width:33px}
 }
 
 /* ---- iPhone 17 Pro frame ---- */
@@ -64,16 +65,18 @@ body.live #boot{display:none}
 #topbar > * + *::before{content:"·";margin:0 7px;color:var(--muted);font-weight:400}
 #topbar .ok{color:#4cd47a}#topbar .warn{color:#ffb84d}
 @media (max-width:560px){#topbar{font-size:11px;padding:5px 10px}#stFps{display:none}#topbar > * + *::before{margin:0 5px}#stVid{max-width:112px;overflow:hidden;text-overflow:ellipsis}}
-#dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;border-radius:18px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);z-index:5;width:max-content;max-width:calc(100vw - 16px);transition:opacity .25s,transform .25s}
-#dock button{padding:8px 11px;border-radius:12px;font-size:12px;font-weight:600;color:#cfd3d9;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:36px}
-#dock button:hover{background:rgba(255,255,255,.08)}
-#dock button:active{background:rgba(255,255,255,.14)}
-#dock button.on{background:rgba(79,140,255,.22);color:#fff}
-#dock button i{font-style:normal;font-size:14px;line-height:1;width:18px;text-align:center;flex:0 0 18px}
+#dock{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:5px;border-radius:16px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);z-index:5;width:max-content;max-width:calc(100vw - 16px);transition:opacity .25s,transform .25s}
+#dock .grp{display:flex;gap:1px;padding:2px;border-radius:11px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.05)}
+#dock button{width:33px;height:31px;padding:0;border-radius:9px;font-size:14px;font-weight:600;color:#cfd3d9;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+#dock button:hover{background:rgba(255,255,255,.09)}
+#dock button:active{background:rgba(255,255,255,.16)}
+#dock button.on{background:rgba(79,140,255,.26);color:#fff}
+#dock button i{font-style:normal;font-size:13px;line-height:1}
 body[data-mode="max"] #topbar,body[data-mode="full"] #topbar{opacity:0;pointer-events:none}
 body[data-mode="max"] #dock,body[data-mode="full"] #dock{opacity:0;transform:translate(-50%,24px);pointer-events:none}
 body[data-mode="max"] #topbar.show,body[data-mode="full"] #topbar.show{opacity:1;pointer-events:auto}
 body[data-mode="max"] #dock.show,body[data-mode="full"] #dock.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+@media (max-width:560px){#dock{gap:4px;padding:4px}#dock .grp{padding:2px}#dock button{width:28px;height:33px;font-size:14px}}
 
 /* ---- reconnect badge / offline card ---- */
 #badge{position:fixed;top:56px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(255,152,0,.14);border:1px solid rgba(255,152,0,.4);color:#ffb84d;font-size:12px;font-weight:600;z-index:6;display:none}
@@ -134,17 +137,23 @@ body[data-mode="max"] #dock.show,body[data-mode="full"] #dock.show{opacity:1;tra
   <span id="stFps">0 fps</span>
 </header>
 <nav id="dock">
-  <button onclick="cx.back()" title="Back (B) — edge swipe right"><i>◀</i>Back</button>
-  <button onclick="cx.button('home')" title="Home (H)"><i>⌂</i>Home</button>
-  <button onclick="cx.tabs()" title="Tabs (T) — app switcher"><i>▤</i>Tabs</button>
-  <button onclick="cx.button('lock')" title="Lock (L)"><i>⏻</i>Lock</button>
-  <button onclick="cx.apps()" title="Apps (A)"><i>▦</i>Apps</button>
-  <button onclick="cx.keys()" title="Keyboard (K)"><i>⌨</i>Keys</button>
-  <button onclick="cx.button('volumeup')" title="Volume up"><i>+</i>Vol+</button>
-  <button onclick="cx.button('volumedown')" title="Volume down"><i>−</i>Vol−</button>
-  <button id="btnMode" onclick="cx.cycleMode()" title="Fit / Max / Fullscreen (F)"><i>⛶</i>Fit</button>
-  <button id="btnVid" class="on" onclick="cx.toggleVideo()" title="H.264 HD / JPEG fallback (M)"><i>⚡</i>H.264</button>
-  <button id="btnQ" onclick="cx.cycleQuality()" title="Stream quality: Fast / HD / Ultra (Q)"><i>★</i>HD</button>
+  <span class="grp">
+    <button onclick="cx.back()" title="Back (B)"><i>◀</i></button>
+    <button onclick="cx.button('home')" title="Home (H)"><i>⌂</i></button>
+    <button onclick="cx.tabs()" title="App switcher (T)"><i>▤</i></button>
+    <button onclick="cx.button('lock')" title="Lock (L)"><i>⏻</i></button>
+  </span>
+  <span class="grp">
+    <button onclick="cx.apps()" title="Apps (A)"><i>▦</i></button>
+    <button onclick="cx.keys()" title="Keyboard (K)"><i>⌨</i></button>
+    <button onclick="cx.button('volumeup')" title="Volume up"><i>+</i></button>
+    <button onclick="cx.button('volumedown')" title="Volume down"><i>−</i></button>
+  </span>
+  <span class="grp">
+    <button id="btnMode" onclick="cx.cycleMode()" title="Fit / Max / Full (F)"><i>⛶</i></button>
+    <button id="btnVid" class="on" onclick="cx.toggleVideo()" title="H.264 / JPEG (M)"><i>▶</i></button>
+    <button id="btnQ" onclick="cx.cycleQuality()" title="Fast / HD / Ultra (Q)"><i>◐</i></button>
+  </span>
 </nav>
 <div id="badge">Reconnecting…</div>
 <div id="toasts"></div>
@@ -206,7 +215,8 @@ function layout() {
 }
 function setAR(ar) { if (Math.abs(ar - S.ar) < 1e-4) return; S.ar = ar; layout(); }
 function setMode(m, quiet) {
-  S.mode = m; document.body.dataset.mode = m; ui.mode.innerHTML = '<i>⛶</i>' + (m === 'fit' ? 'Fit' : m === 'max' ? 'Max' : 'Full');
+  S.mode = m; document.body.dataset.mode = m; ui.mode.innerHTML = '<i>⛶</i>';
+  ui.mode.title = 'Mode: ' + m + ' (F)';
   if (m === 'full' && !quiet) document.documentElement.requestFullscreen?.().catch(() => {});
   layout(); pokeUI();
 }
@@ -304,6 +314,9 @@ function flushAU() {
   if (!configureDecoder()) return;
   if (S.needKey && !key) return;
   if (d.state !== 'configured') return;
+  // catch-up: if the decode queue is backed up (slow device / burst), skip delta frames and
+  // resync at the next keyframe instead of falling seconds behind live
+  if (!key && d.decodeQueueSize > 5) { S.needKey = true; return; }
   let size = 0; for (const n of nals) size += 4 + n.length;
   const data = new Uint8Array(size); let o = 0;
   for (const n of nals) { data[o] = (n.length >>> 24) & 255; data[o + 1] = (n.length >>> 16) & 255; data[o + 2] = (n.length >>> 8) & 255; data[o + 3] = n.length & 255; data.set(n, o + 4); o += 4 + n.length; }
@@ -419,6 +432,11 @@ setInterval(() => {
     ui.net.className = live ? 'ok' : 'warn';
   }
   if (live && S.video && S.vmode === 'h264' && !/H\.264/.test(ui.vid.textContent)) ui.vid.textContent = 'H.264';
+  // auto-quality: on a slow network smoothness beats sharpness — 10s of low fps steps the stream down
+  if (S.vmode === 'h264' && live && (!S.qManualAt || now - S.qManualAt > 45000)) {
+    if (S.fps < 12) S.lowCnt = (S.lowCnt || 0) + 1; else S.lowCnt = 0;
+    if (S.lowCnt >= 10 && S.qi > 0) { S.qi--; S.lowCnt = 0; applyQ(QSTEPS[S.qi], false); toast('Auto: ' + QSTEPS[S.qi][1]); }
+  }
 }, 1000);
 
 // ---------- input ----------
@@ -505,18 +523,23 @@ const cx = {
   retry() { S.downAt = null; S.retries = 0; connect(); },
   cycleMode,
   toggleVideo() { setVMode(S.vmode === 'h264' ? 'mjpeg' : 'h264', true); },
-  cycleQuality() {
-    const steps = [[0.5, 'Fast', 0.6, 30], [0.75, 'HD', 0.8, 30], [1.0, 'Ultra', 0.9, 24]];
-    S.qi = (S.qi + 1) % steps.length; const [s, name, q, f] = steps[S.qi];
-    ui.q.innerHTML = '<i>★</i>' + name; send({ type: 'vq', scale: s, quality: q, fps: f }); toast(`Stream: ${name} (scale ${s})`);
+  cycleQuality(manual = true) {
+    S.qi = (S.qi + 1) % QSTEPS.length; applyQ(QSTEPS[S.qi], manual);
   },
 };
+const QSTEPS = [[0.6, 'Fast', 0.6, 30, '○'], [0.75, 'HD', 0.8, 30, '◐'], [1.0, 'Ultra', 0.9, 24, '●']];  // scale, name, quality, fps, icon
+function applyQ([s, name, q, f, icon], manual) {
+  ui.q.innerHTML = '<i>' + icon + '</i>'; ui.q.title = 'Quality: ' + name + ' (Q)';
+  send({ type: 'vq', scale: s, quality: q, fps: f }); toast(`Stream: ${name} (scale ${s})`);
+  if (manual) S.qManualAt = performance.now();
+}
 window.cx = cx; window.S = S;
 // 'iOS-26-5' (runtime id) / '26.5' / 'iOS 26.5' -> '26.5'
 function iosLabel(v) { const m = /(\d+)[._-](\d+)(?:[._-](\d+))?/.exec(String(v || '')); return m ? m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') : String(v || ''); }
 function setVMode(v, manual) {
   S.vmode = v; resetVideoState(); S.framesSinceOpen = 0; clearTimeout(S.fallbackTimer);
-  ui.vmode.innerHTML = '<i>⚡</i>' + (v === 'h264' ? 'H.264' : 'JPEG'); ui.vmode.classList.toggle('on', v === 'h264');
+  ui.vmode.innerHTML = v === 'h264' ? '<i>▶</i>' : '<i>◻</i>'; ui.vmode.title = v === 'h264' ? 'H.264 (M) — tap for JPEG' : 'JPEG fallback (M) — tap for H.264';
+  ui.vmode.classList.toggle('on', v === 'h264');
   ui.vid.textContent = v === 'h264' ? 'H.264' : 'MJPEG';
   if (v === 'h264' && typeof VideoDecoder === 'undefined') { toast('WebCodecs not supported — MJPEG'); v = 'mjpeg'; S.vmode = 'mjpeg'; }
   send({ type: 'mode', value: S.vmode });
